@@ -56,7 +56,7 @@ public partial class MainWindow : Window
 
     private static readonly (int Ms, string Label)[] Timeouts = { (1000, "1 s"), (2500, "2.5 s"), (5000, "5 s"), (10000, "10 s") };
     private static readonly int[] ConcurrencyLevels = { 32, 64, 128, 256 };
-    private static readonly int[] PortLevels = { 16, 32, 64, 100, 128, 256, 512 };
+    private static readonly int[] PortLevels = { 16, 32, 64, 100, 128, 256, 400 };
     private static readonly int[] RoundCounts = { 0, 3, 5, 10, 25, 50 };
     private static readonly int[] HistoryLimits = { 20, 60, 120, 250 };
 
@@ -596,7 +596,12 @@ public partial class MainWindow : Window
         else Failed();
     }
 
-    private void CopyProxies_Click(object sender, RoutedEventArgs e)
+    /// <summary>The two clipboard formats the Python action bar offers: scheme-qualified and raw.</summary>
+    private void CopyProxies_Click(object sender, RoutedEventArgs e) => CopyProxies(withScheme: true);
+
+    private void CopyProxiesRaw_Click(object sender, RoutedEventArgs e) => CopyProxies(withScheme: false);
+
+    private void CopyProxies(bool withScheme)
     {
         if (_allProxies.Count == 0)
         {
@@ -606,8 +611,12 @@ public partial class MainWindow : Window
 
         try
         {
-            Clipboard.SetText(ExportService.VerifiedList(_allProxies, true));
-            ShowNotice(T($"{_allProxies.Count} پراکسی با نشانی کامل کپی شد.", $"{_allProxies.Count} proxies copied with their scheme."), NoticeKind.Success);
+            Clipboard.SetText(ExportService.VerifiedList(_allProxies, withScheme));
+            ShowNotice(withScheme
+                ? T($"{_allProxies.Count} پراکسی به شکل type://ip:port کپی شد.",
+                    $"{_allProxies.Count} proxies copied as type://ip:port.")
+                : T($"{_allProxies.Count} پراکسی خام (ip:port) کپی شد.",
+                    $"{_allProxies.Count} proxies copied as ip:port."), NoticeKind.Success);
         }
         catch (Exception ex)
         {
@@ -1551,7 +1560,7 @@ public partial class MainWindow : Window
         foreach (var element in new FrameworkElement[]
                  {
                      ProtocolLabel, ProxyTimeoutLabel, ProxyConcurrencyLabel, SkipSshCheck,
-                     ViewProxiesButton, ExportProxiesButton, CopyProxiesButton
+                     ViewProxiesButton, ExportProxiesButton, CopyProxiesButton, CopyRawButton
                  })
             element.Visibility = stageTwo ? Visibility.Visible : Visibility.Collapsed;
 
@@ -1893,8 +1902,10 @@ public partial class MainWindow : Window
         ExportCsvButton.ToolTip = T("ذخیرهٔ همهٔ بررسی‌ها به‌صورت CSV", "Save every check as a CSV file");
         ExportProxiesButton.Content = T("پراکسی‌ها", "Proxies");
         ExportProxiesButton.ToolTip = T("ذخیرهٔ پراکسی‌های معتبر با نشانی کامل", "Save verified proxies with their scheme");
-        CopyProxiesButton.Content = T("کپی", "Copy");
-        CopyProxiesButton.ToolTip = T("کپی پراکسی‌های معتبر در کلیپ‌بورد", "Copy the verified proxies to the clipboard");
+        CopyProxiesButton.Content = T("کپی پراکسی‌ها", "Copy proxies");
+        CopyProxiesButton.ToolTip = T("کپی پراکسی‌های معتبر به شکل type://ip:port", "Copy the verified proxies as type://ip:port");
+        CopyRawButton.Content = T("کپی خام", "Copy raw");
+        CopyRawButton.ToolTip = T("کپی پراکسی‌ها به شکل ip:port بدون type://", "Copy the proxies as ip:port, without the scheme");
         OpenOutputButton.ToolTip = T("باز کردن پوشهٔ خروجی", "Open the output folder");
         LogToggleButton.Content = T("لاگ", "Log");
         LogToggleButton.ToolTip = T("نمایش یا پنهان کردن رویدادهای اسکن", "Show or hide the scan log");

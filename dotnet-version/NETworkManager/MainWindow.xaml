@@ -452,6 +452,9 @@
                     <Button x:Name="CopyProxiesButton" Content="Copy" Click="CopyProxies_Click"
                             Style="{StaticResource GhostButton}" MinWidth="0" Padding="12,0" />
                     <Border Width="6" />
+                    <Button x:Name="CopyRawButton" Content="Copy raw" Click="CopyProxiesRaw_Click"
+                            Style="{StaticResource GhostButton}" MinWidth="0" Padding="12,0" />
+                    <Border Width="6" />
                     <Button x:Name="OpenOutputButton" Content="⌗" Click="OpenOutput_Click"
                             Style="{StaticResource IconCircleButton}" />
                     <Border Width="6" />

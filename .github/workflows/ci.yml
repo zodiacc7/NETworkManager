@@ -23,17 +23,11 @@ jobs:
         run: |
           set -euo pipefail
           bad=$(git ls-files | grep -E '(^|/)(__pycache__|\.pytest_cache|\.venv|venv|output|target)/|\.pyc$|\.exe$|\.dll$|\.pdb$|\.log$' || true)
-          if [ -n "$bad" ]; then
-            echo "These generated files must not be committed:"; echo "$bad"; exit 1
-          fi
-          echo "No generated artefacts tracked."
+          if [ -n "$bad" ]; then echo "Generated files must not be committed:"; echo "$bad"; exit 1; fi
       - name: Check for obvious secrets
         run: |
           set -euo pipefail
-          if git ls-files | grep -E '(^|/)\.env($|\.)' | grep -v '\.env\.example'; then
-            echo "Do not commit .env files"; exit 1
-          fi
-          echo "No .env files tracked."
+          if git ls-files | grep -E '(^|/)\.env($|\.)' | grep -v '\.env\.example'; then exit 1; fi
 
   python:
     name: Python ${{ matrix.python-version }}
@@ -49,32 +43,13 @@ jobs:
           python-version: ${{ matrix.python-version }}
           cache: pip
           cache-dependency-path: python-version/requirements-dev.txt
-      - name: Install dependencies
-        run: python -m pip install -r python-version/requirements-dev.txt
-      - name: Byte-compile every Python module
-        run: python -m compileall -q python-version tests
-      - name: Import the desktop engine without a display server
-        run: python -c "import sys; sys.path.insert(0, 'python-version'); import desktop_scanner, proto, monitor; print('imports ok')"
-      - name: Run the test suite
-        run: python -m pytest -q
-
-  rust-ui-static:
-    name: Rust desktop UI static checks
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Validate frontend JavaScript
-        run: node --check rust-version/ui-redesign/app.js
-      - name: Validate Tauri configuration JSON
-        run: python -m json.tool rust-version/tauri.conf.json > /dev/null
-      - name: Verify frontend assets are present
-        run: |
-          test -s rust-version/ui-redesign/index.html
-          test -s rust-version/ui-redesign/app.css
-          test -s rust-version/ui-redesign/app.js
+      - run: python -m pip install -r python-version/requirements-dev.txt
+      - run: python -m compileall -q python-version tests
+      - run: python -c "import sys; sys.path.insert(0, 'python-version'); import desktop_scanner, proto, monitor"
+      - run: python -m pytest -q
 
   rust-windows:
-    name: Rust / Windows
+    name: Rust / Windows egui
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -82,29 +57,24 @@ jobs:
         with:
           toolchain: stable-x86_64-pc-windows-msvc
           components: rustfmt, clippy
-      # Advisory until the imported sources are reformatted and the remaining
-      # style lints are addressed; both must be blocking before a release.
-      # See docs/RELEASE_READINESS.md.
-      - name: cargo fmt --check (advisory)
-        continue-on-error: true
+      - name: cargo fmt --check
         working-directory: rust-version
         run: cargo fmt --all -- --check
-      - name: cargo clippy (advisory)
-        continue-on-error: true
+      - name: cargo clippy
         working-directory: rust-version
         run: cargo clippy --all-targets -- -D warnings
       - name: cargo test
         working-directory: rust-version
         run: cargo test --all-targets
-      - name: Verify Tauri desktop configuration
+      - name: cargo check --release
         working-directory: rust-version
         run: cargo check --release
       - name: cargo build --release
         working-directory: rust-version
         run: cargo build --release
-      - name: Upload the Windows executable
+      - name: Upload Windows executable
         uses: actions/upload-artifact@v4
         with:
-          name: NETworkManager-Pro-Windows-x64
+          name: NETworkManager-Pro-egui-Windows-x64
           path: rust-version/target/release/NETworkManager-Pro.exe
           if-no-files-found: error

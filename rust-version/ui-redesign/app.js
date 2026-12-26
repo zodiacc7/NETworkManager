@@ -183,18 +183,27 @@
     $("stat-open").textContent = portCount.toLocaleString("en-US");
   }
   function addProxy(p) {
-    const key = p.ip + ":" + p.port, tr = document.createElement("tr"); tr.dataset.key = key;
+    const key = p.ip + ":" + p.port;
+    const row = document.createElement("tr");
+    row.dataset.key = key;
     const values = [key, p.protocol, p.exitIp || "—", (p.latencyMs ?? 0) + " ms", (p.uptimePct ?? 0) + "%", p.flaps ?? 0,
       p.online ? tr("فعال", "Online") : tr("غیرفعال", "Offline")];
     values.forEach((value, i) => {
-      const td = document.createElement("td"); td.textContent = value;
+      const td = document.createElement("td");
+      td.textContent = value;
       if (i === 0 || i === 3) td.className = "mono";
-      if (i === 6) { const badge = document.createElement("span"); badge.className = "badge " + (p.online ? "success" : "danger"); badge.textContent = value; td.textContent = ""; td.appendChild(badge); }
-      tr.appendChild(td);
+      if (i === 6) {
+        const badge = document.createElement("span");
+        badge.className = "badge " + (p.online ? "success" : "danger");
+        badge.textContent = value;
+        td.textContent = "";
+        td.appendChild(badge);
+      }
+      row.appendChild(td);
     });
-    const isNew = upsertRow($("live-proxy-results"), key, tr);
-    upsertRow($("proxy-page-results"), key, tr.cloneNode(true));
-    upsertRow($("results-proxy-rows"), key, tr.cloneNode(true));
+    const isNew = upsertRow($("live-proxy-results"), key, row);
+    upsertRow($("proxy-page-results"), key, row.cloneNode(true));
+    upsertRow($("results-proxy-rows"), key, row.cloneNode(true));
     if (isNew) proxyCount++;
     $("proxy-count").textContent = countText(proxyCount, "proxy");
     $("proxy-count-page").textContent = countText(proxyCount, "proxy");

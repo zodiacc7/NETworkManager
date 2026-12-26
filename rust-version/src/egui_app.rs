@@ -1,5 +1,5 @@
 use crate::engine::{self, ScanConfig, ScanMode, TargetRule, UiEvent, OpenPortRecord, ProxyRecord};
-use eframe::egui::{self, Align, Color32, FontData, FontDefinitions, FontFamily, Frame, Layout, RichText, Rounding, Stroke, Vec2};
+use eframe::egui::{self, Align, Color32, FontData, FontDefinitions, FontFamily, Frame, Layout, RichText, Vec2};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{mpsc, Arc};
 use std::thread;
@@ -85,7 +85,7 @@ impl NetworkManagerApp {
         Frame::group(ui.style()).inner_margin(18.0).show(ui,|ui|{
             ui.label(RichText::new("آدرس‌های هدف").strong()); ui.add(egui::TextEdit::multiline(&mut self.targets).desired_rows(5).hint_text("هر IP، دامنه یا CIDR در یک خط").desired_width(f32::INFINITY));
             ui.add_space(12.0);ui.label(RichText::new("پورت‌ها").strong());ui.text_edit_singleline(&mut self.ports);ui.label(RichText::new("نمونه: 22 80 443  •  بازه: 1-1000").size(11.0).color(ui.visuals().weak_text_color()));
-            ui.add_space(12.0);ui.label(RichText::new("نوع عملیات").strong());egui::ComboBox::from_id_source("scan_mode").selected_text(["هوشمند (اسکن + بررسی پروکسی)","فقط اسکن پورت","فقط بررسی پروکسی","مانیتورینگ دوره‌ای"][self.mode]).show_ui(ui,|ui|{for (i,n) in ["هوشمند (اسکن + بررسی پروکسی)","فقط اسکن پورت","فقط بررسی پروکسی","مانیتورینگ دوره‌ای"].iter().enumerate(){ui.selectable_value(&mut self.mode,i,*n);}});
+            ui.add_space(12.0);ui.label(RichText::new("نوع عملیات").strong());egui::ComboBox::from_id_salt("scan_mode").selected_text(["هوشمند (اسکن + بررسی پروکسی)","فقط اسکن پورت","فقط بررسی پروکسی","مانیتورینگ دوره‌ای"][self.mode]).show_ui(ui,|ui|{for (i,n) in ["هوشمند (اسکن + بررسی پروکسی)","فقط اسکن پورت","فقط بررسی پروکسی","مانیتورینگ دوره‌ای"].iter().enumerate(){ui.selectable_value(&mut self.mode,i,*n);}});
             ui.add_space(12.0);ui.horizontal(|ui|{ui.label("همزمانی پورت");ui.add(egui::Slider::new(&mut self.port_concurrency,4..=1000));ui.label(self.port_concurrency.to_string());});
             ui.horizontal(|ui|{ui.label("همزمانی پروکسی");ui.add(egui::Slider::new(&mut self.proxy_concurrency,4..=400));ui.label(self.proxy_concurrency.to_string());});
             ui.horizontal(|ui|{ui.label("مهلت اتصال (ms)");ui.add(egui::Slider::new(&mut self.timeout,100..=10000));ui.label(self.timeout.to_string());});

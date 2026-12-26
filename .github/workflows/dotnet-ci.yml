@@ -21,7 +21,7 @@ jobs:
       - name: Build
         run: dotnet build dotnet-version/NETworkManager/NETworkManager.csproj -c Release --no-restore
       - name: Publish lightweight framework-dependent Windows x64
-        run: dotnet publish dotnet-version/NETworkManager/NETworkManager.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -o artifacts/NETworkManager-dotnet-framework-dependent-win-x64
+        run: dotnet publish dotnet-version/NETworkManager/NETworkManager.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -o artifacts/NETworkManager-dotnet-framework-dependent-win-x64
       - name: Publish standalone self-contained Windows x64
         run: dotnet publish dotnet-version/NETworkManager/NETworkManager.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o artifacts/NETworkManager-dotnet-self-contained-win-x64
       - name: Upload lightweight package

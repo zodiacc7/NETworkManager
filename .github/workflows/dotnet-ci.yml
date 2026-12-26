@@ -62,7 +62,7 @@ jobs:
             "  install: winget install Microsoft.DotNet.DesktopRuntime.10",
             "           or https://dotnet.microsoft.com/download/dotnet/10.0 -> Desktop Runtime x64",
             "  without admin rights, install it for your user only:",
-            "           pwsh -Command \"& { iwr https://dot.net/v1/dotnet-install.ps1 -OutFile dotnet-install.ps1; ./dotnet-install.ps1 -Channel 10 -Runtime windowsdesktop }\"",
+            '           pwsh -Command "& { iwr https://dot.net/v1/dotnet-install.ps1 -OutFile dotnet-install.ps1; ./dotnet-install.ps1 -Channel 10 -Runtime windowsdesktop }"',
             "           then run the exe again (it is found automatically in %USERPROFILE%\dotnet)",
             "",
             "  To see the real reason, run it from a terminal instead of double-clicking:",

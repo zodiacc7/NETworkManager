@@ -44,12 +44,12 @@ public partial class App : System.Windows.Application
         e.Handled = CrashLog.Report(e.Exception, "رشتهٔ رابط کاربری / UI thread");
     }
 
-    private static void OnDomainUnhandledException(object sender, UnhandledExceptionEventArgs e)
+    private static void OnDomainUnhandledException(object? sender, UnhandledExceptionEventArgs e)
     {
         if (e.ExceptionObject is Exception ex) CrashLog.Report(ex, "حوضچهٔ اپ‌دامین / AppDomain");
     }
 
-    private static void OnUnobservedTaskException(object sender, UnobservedTaskExceptionEventArgs e)
+    private static void OnUnobservedTaskException(object? sender, UnobservedTaskExceptionEventArgs e)
     {
         CrashLog.Write($"task: {e.Exception?.GetBaseException().Message}");
         e.SetObserved();

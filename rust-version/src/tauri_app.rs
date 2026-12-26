@@ -9,7 +9,7 @@ use tauri::{Emitter, State};
 #[derive(Default)]
 struct AppState {
     active_stop: Mutex<Option<Arc<AtomicBool>>>,
-    running: AtomicBool,
+    running: Arc<AtomicBool>,
 }
 
 #[derive(Deserialize)]

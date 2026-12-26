@@ -4,7 +4,7 @@ use serde_json::{json, Value};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{mpsc, Arc, Mutex};
 use std::thread;
-use tauri::{Emitter, Manager, State};
+use tauri::{Emitter, State};
 
 #[derive(Default)]
 struct AppState {

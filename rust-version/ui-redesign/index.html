@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0b1020">
+  <title>NETworkManager Pro — UI Preview</title>
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <a class="brand" href="#"><span class="brand-mark">N</span><span><b>NETworkManager</b><small>PRO · NETWORK TOOLS</small></span></a>
+      <div class="nav-caption">WORKSPACE</div>
+      <button class="nav-item active" data-view="overview"><span>◫</span> نمای کلی</button>
+      <button class="nav-item" data-view="scanner"><span>⌕</span> اسکنر پورت</button>
+      <button class="nav-item" data-view="proxies"><span>◎</span> مانیتور پروکسی</button>
+      <button class="nav-item" data-view="results"><span>▤</span> نتایج اسکن</button>
+      <div class="nav-caption">PREFERENCES</div>
+      <button class="nav-item" data-view="settings"><span>⚙</span> تنظیمات</button>
+      <div class="sidebar-bottom"><span class="status-dot"></span><span>موتور Rust آماده است</span><small>v4.1 · UI Preview</small></div>
+    </aside>
+    <main class="main">
+      <header class="topbar"><div><div class="eyebrow">NETWORK INTELLIGENCE / DESKTOP</div><h1 id="page-title">نمای کلی</h1></div><div class="top-actions"><span class="live-pill"><i></i> سیستم آماده</span><button class="icon-btn" id="theme-toggle" title="تغییر پوسته">◐</button><div class="avatar">NM</div></div></header>
+      <section class="view active" id="overview">
+        <div class="welcome"><div><span class="eyebrow">خوش آمدید</span><h2>وضعیت شبکه، در یک نگاه.</h2><p>ابزارهای اسکن و پایش شبکه را از یک فضای کاری یکپارچه مدیریت کنید.</p></div><div class="welcome-art"><span>⌁</span><i></i><b></b></div></div>
+        <div class="stat-grid">
+          <article class="stat-card"><div class="stat-head"><span>کل اهداف بررسی‌شده</span><span class="stat-icon blue">⌖</span></div><strong>1,284</strong><small>در آخرین اجرای آزمایشی</small><div class="mini-track"><i style="width:76%"></i></div></article>
+          <article class="stat-card"><div class="stat-head"><span>پورت‌های باز</span><span class="stat-icon green">✓</span></div><strong>86</strong><small>۶٫۷٪ از کل بررسی‌ها</small><div class="mini-track green-track"><i style="width:42%"></i></div></article>
+          <article class="stat-card"><div class="stat-head"><span>پروکسی‌های فعال</span><span class="stat-icon purple">◎</span></div><strong>42</strong><small>از ۵۷ پروکسی ثبت‌شده</small><div class="mini-track purple-track"><i style="width:74%"></i></div></article>
+          <article class="stat-card"><div class="stat-head"><span>میانگین تأخیر</span><span class="stat-icon amber">◷</span></div><strong>128 <em>ms</em></strong><small>در آخرین پایش</small><div class="mini-track amber-track"><i style="width:34%"></i></div></article>
+        </div>
+        <div class="content-grid">
+          <article class="panel scan-panel"><div class="panel-title"><div><span class="eyebrow">QUICK ACTION</span><h3>شروع اسکن جدید</h3></div><span class="panel-symbol">⌕</span></div><label>آدرس هدف</label><input id="target" dir="ltr" value="192.168.1.1"><div class="field-row"><div><label>محدوده پورت</label><input dir="ltr" value="22, 80, 443, 8080"></div><div><label>روش اسکن</label><select><option>Smart Pipeline</option><option>Fast TCP</option><option>Deep Scan</option></select></div></div><div class="action-row"><button class="primary" id="start-demo">▶　شروع اسکن نمایشی</button><button class="secondary" data-go="scanner">تنظیمات پیشرفته</button></div><p class="hint" id="scan-hint">این پیش‌نمایش رابط است؛ هنوز به موتور اسکن متصل نشده است.</p></article>
+          <article class="panel activity"><div class="panel-title"><div><span class="eyebrow">RECENT ACTIVITY</span><h3>فعالیت‌های اخیر</h3></div><button class="text-btn" data-go="results">مشاهده همه</button></div><div class="activity-list"><div class="activity-item"><span class="activity-bullet success">✓</span><div><b>اسکن شبکه محلی تکمیل شد</b><small>192.168.1.0/24 · ۲ دقیقه پیش</small></div><strong class="good">تکمیل</strong></div><div class="activity-item"><span class="activity-bullet info">◎</span><div><b>پایش پروکسی‌ها به‌روزرسانی شد</b><small>۵۷ مقصد بررسی شدند · ۸ دقیقه پیش</small></div><strong>۴۲ فعال</strong></div><div class="activity-item"><span class="activity-bullet warn">!</span><div><b>یک مقصد پاسخ نداد</b><small>10.0.0.18:8443 · ۱۲ دقیقه پیش</small></div><strong class="warning">Timeout</strong></div></div></article>
+        </div>
+        <article class="panel table-panel"><div class="panel-title"><div><span class="eyebrow">LIVE SNAPSHOT</span><h3>آخرین نتایج پورت‌ها</h3></div><span class="table-meta">نمونه رابط کاربری</span></div><div class="table-wrap"><table><thead><tr><th>مقصد</th><th>پورت</th><th>سرویس</th><th>زمان پاسخ</th><th>وضعیت</th></tr></thead><tbody><tr><td class="mono">192.168.1.1</td><td class="mono">443</td><td>HTTPS</td><td class="mono">24 ms</td><td><span class="badge success">باز</span></td></tr><tr><td class="mono">192.168.1.12</td><td class="mono">22</td><td>SSH</td><td class="mono">38 ms</td><td><span class="badge success">باز</span></td></tr><tr><td class="mono">10.0.0.18</td><td class="mono">8443</td><td>Unknown</td><td class="mono">—</td><td><span class="badge danger">Timeout</span></td></tr></tbody></table></div></article>
+      </section>
+      <section class="view placeholder-view" id="scanner"><article class="panel"><span class="eyebrow">SCANNER</span><h2>اسکنر پورت</h2><p>در نسخه نهایی، تنظیمات کامل اسکن، صف اهداف، روش‌ها و کنترل اجرای موتور Rust در این بخش قرار می‌گیرند.</p></article></section>
+      <section class="view placeholder-view" id="proxies"><article class="panel"><span class="eyebrow">PROXY MONITOR</span><h2>مانیتور پروکسی</h2><p>وضعیت آنلاین، IP خروجی، تأخیر و تاریخچه بررسی پروکسی‌ها در این بخش نمایش داده می‌شود.</p></article></section>
+      <section class="view placeholder-view" id="results"><article class="panel"><span class="eyebrow">SCAN RESULTS</span><h2>نتایج اسکن</h2><p>جدول کامل نتایج با جست‌وجو، فیلتر، مرتب‌سازی و خروجی گرفتن در این بخش قرار می‌گیرد.</p></article></section>
+      <section class="view placeholder-view" id="settings"><article class="panel"><span class="eyebrow">PREFERENCES</span><h2>تنظیمات</h2><p>زبان، پوسته، هم‌زمانی اتصال‌ها، Timeout و تنظیمات پیشرفته برنامه در این بخش قرار می‌گیرند.</p></article></section>
+      <footer>NETworkManager Pro <span>•</span> رابط کاربری پیشنهادی برای نسخه Rust</footer>
+    </main>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>

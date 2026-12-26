@@ -172,10 +172,6 @@
       $("engine-status").textContent = tr("ابتدا هدف اسکن را وارد کنید.", "Enter a scan target first.");
       showView("scanner"); return;
     }
-    if (!listenerReady) {
-      $("engine-status").textContent = tr("در حال آماده‌سازی ارتباط با موتور…", "Connecting to the scan engine…");
-      return;
-    }
     if (quick) { $("scan-targets").value = req.targets; $("scan-ports").value = req.ports; }
     resetResults();
     setRunning(true, tr("در حال راه‌اندازی اسکن…", "Starting scan…"));

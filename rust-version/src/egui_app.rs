@@ -111,7 +111,9 @@ impl NetworkManagerApp {
             for p in self.proxies.iter().filter(|p|self.search.is_empty()||p.ip.to_string().contains(&self.search)) {
                 ui.monospace(p.proxy_str());ui.label(&p.proto);ui.monospace(&p.exit_ip);ui.label(format!("{} ms",p.avg_ms));ui.label(format!("{}%",p.uptime_pct()));ui.label(if p.online{"● آنلاین"}else{"● آفلاین"});ui.end_row();
             }
-        }});if self.proxies.is_empty(){ui.label("هنوز پروکسی معتبری یافت نشده است.");}});
+        });
+        if self.proxies.is_empty(){ui.label("هنوز پروکسی معتبری یافت نشده است.");}
+        });
     }
     fn results(&mut self,ui:&mut egui::Ui) {
         self.section(ui,"نتایج اسکن","خروجی‌های زنده موتور اسکن؛ فایل‌ها در پوشه output ذخیره می‌شوند.");

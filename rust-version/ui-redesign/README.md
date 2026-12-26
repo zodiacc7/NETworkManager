@@ -1,25 +1,23 @@
-# Rust UI redesign preview
+# Rust desktop interface
 
-This folder contains the first visual prototype for replacing the current Win32-only presentation with a modern desktop interface.
+This directory contains the Tauri desktop frontend for NETworkManager Pro.
 
-## Preview
+## Features
 
-Open `index.html` in a browser. The prototype includes:
-- Persian RTL layout with responsive sidebar navigation
-- Dark and light themes
-- Dashboard KPI cards, recent activity, and a results table
-- Scanner quick-action panel and page placeholders for scanner, proxy monitoring, results, and settings
+- Persian RTL dashboard with responsive layout and dark/light themes.
+- Scanner configuration for target lists, ports, scan mode, concurrency and timeouts.
+- Live port and proxy tables fed by Rust engine events.
+- Separate scanner, proxy monitor and results navigation pages.
 
-## Important scope boundary
+## Runtime integration
 
-This is a **visual prototype only**. The sample metrics and table rows are illustrative, and the quick-action button does not start a scan. It is not wired to the Rust engine and must not be presented as a working scanner UI.
+The frontend uses the Tauri v2 global APIs exposed by `withGlobalTauri`:
 
-## Integration plan
+- `start_scan` starts the Rust pipeline in a background thread.
+- `stop_scan` requests cancellation.
+- `get_methods` loads the engine's configured scan profiles.
+- `scan-event` streams status, progress, open-port records, proxy records, counters and completion.
 
-1. Confirm the visual direction and information architecture.
-2. Port the interface into a desktop webview shell (Tauri is the preferred candidate).
-3. Add typed Rust commands/events for scan start/stop, progress, port results, proxy updates, and settings.
-4. Replace all illustrative data with live engine events; preserve cancellation, recurring monitoring, result export, and existing scan limits.
-5. Add packaging and Windows CI coverage, then compare startup time and memory use against the current Win32 GUI.
+Opening `index.html` in a normal browser displays the visual preview only. Tauri IPC and live scanning are available only inside the Windows desktop application.
 
-The current native Win32 application remains the production entry point until the integration and Windows smoke tests are complete.
+The frontend contains no sample scan results; result rows are populated by engine events.

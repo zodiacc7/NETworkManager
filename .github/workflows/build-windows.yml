@@ -74,7 +74,7 @@ jobs:
         run: |
           $archive = "NETworkManager-Python-4.1.0.zip"
           if (Test-Path $archive) { Remove-Item $archive -Force }
-          Compress-Archive -Path python-version\\* -DestinationPath $archive -CompressionLevel Optimal
+          Compress-Archive -Path python-version\* -DestinationPath $archive -CompressionLevel Optimal
           Get-Item $archive | Format-List Name, Length
 
       - name: Create or update the GitHub Release
@@ -101,4 +101,5 @@ jobs:
             rust-version/target/release/NETworkManager-Pro.exe \
             rust-version/NETworkManager-Pro.exe.sha256 \
             rust-version/methods_rust.cfg \
+            NETworkManager-Python-4.1.0.zip \\
             --clobber

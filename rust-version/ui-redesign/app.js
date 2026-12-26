@@ -68,35 +68,41 @@
     catch (error) { $("engine-status").textContent = String(error); }
   });
 
+  function upsertRow(tbody, key, row) {
+    const existing = Array.from(tbody.querySelectorAll("tr[data-key]")).find(item => item.dataset.key === key);
+    if (existing) existing.replaceWith(row);
+    else tbody.prepend(row);
+    return !existing;
+  }
   function addPort(p) {
-    if (portCount === 0) { $("live-port-results").innerHTML = ""; $("results-port-rows").innerHTML = ""; }
-    portCount++;
-    const tr = document.createElement("tr");
+    const key = p.ip + ":" + p.port;
+    const tr = document.createElement("tr"); tr.dataset.key = key;
     [p.ip, p.port, p.service, (p.latencyMs ?? 0) + " ms", p.banner || "—"].forEach((value, i) => {
       const td = document.createElement("td"); td.textContent = value;
       if (i < 2 || i === 3) td.className = "mono";
       tr.appendChild(td);
     });
-    $("live-port-results").prepend(tr);
-    $("results-port-rows").prepend(tr.cloneNode(true));
+    const isNew = upsertRow($("live-port-results"), key, tr);
+    upsertRow($("results-port-rows"), key, tr.cloneNode(true));
+    if (isNew) portCount++;
     $("live-count").textContent = portCount.toLocaleString("fa-IR") + " نتیجه";
     $("results-port-count").textContent = portCount.toLocaleString("fa-IR") + " نتیجه";
     $("stat-open").textContent = portCount.toLocaleString("en-US");
   }
   function addProxy(p) {
-    if (proxyCount === 0) { $("live-proxy-results").innerHTML = ""; $("proxy-page-results").innerHTML = ""; $("results-proxy-rows").innerHTML = ""; }
-    proxyCount++;
-    const tr = document.createElement("tr");
-    const values = [p.ip + ":" + p.port, p.protocol, p.exitIp || "—", (p.latencyMs ?? 0) + " ms", (p.uptimePct ?? 0) + "%", p.online ? "فعال" : "غیرفعال"];
+    const key = p.ip + ":" + p.port;
+    const tr = document.createElement("tr"); tr.dataset.key = key;
+    const values = [p.ip + ":" + p.port, p.protocol, p.exitIp || "—", (p.latencyMs ?? 0) + " ms", (p.uptimePct ?? 0) + "%", p.flaps ?? 0, p.online ? "فعال" : "غیرفعال"];
     values.forEach((value, i) => {
       const td = document.createElement("td"); td.textContent = value;
       if (i === 0 || i === 3) td.className = "mono";
-      if (i === 5) { const badge = document.createElement("span"); badge.className = "badge " + (p.online ? "success" : "danger"); badge.textContent = value; td.textContent = ""; td.appendChild(badge); }
+      if (i === 6) { const badge = document.createElement("span"); badge.className = "badge " + (p.online ? "success" : "danger"); badge.textContent = value; td.textContent = ""; td.appendChild(badge); }
       tr.appendChild(td);
     });
-    $("live-proxy-results").prepend(tr);
-    $("proxy-page-results").prepend(tr.cloneNode(true));
-    $("results-proxy-rows").prepend(tr.cloneNode(true));
+    const isNew = upsertRow($("live-proxy-results"), key, tr);
+    upsertRow($("proxy-page-results"), key, tr.cloneNode(true));
+    upsertRow($("results-proxy-rows"), key, tr.cloneNode(true));
+    if (isNew) proxyCount++;
     $("proxy-count").textContent = proxyCount.toLocaleString("fa-IR") + " پروکسی";
     $("proxy-count-page").textContent = proxyCount.toLocaleString("fa-IR") + " پروکسی";
     $("stat-proxies").textContent = proxyCount.toLocaleString("en-US");

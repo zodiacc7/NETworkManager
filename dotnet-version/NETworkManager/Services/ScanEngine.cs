@@ -14,18 +14,21 @@ public sealed class ScanEngine
 
         // Bound both active connections and scheduled work. A semaphore around one Task per
         // endpoint still allocates an unbounded task array for large host × port combinations.
-        await Parallel.ForEachAsync(uniqueHosts, new ParallelOptions
+        await Parallel.ForEachAsync(EnumerateWork(uniqueHosts, uniquePorts), new ParallelOptions
         {
             MaxDegreeOfParallelism = Math.Clamp(concurrency, 1, 512),
             CancellationToken = cancellationToken
-        }, async (host, token) =>
+        }, async (item, token) =>
         {
-            foreach (var port in uniquePorts)
-            {
-                token.ThrowIfCancellationRequested();
-                await CheckOne(host, port, timeoutMs, onResult, token);
-            }
+            await CheckOne(item.Host, item.Port, timeoutMs, onResult, token);
         });
+    }
+
+    private static IEnumerable<(string Host, int Port)> EnumerateWork(string[] hosts, int[] ports)
+    {
+        foreach (var host in hosts)
+            foreach (var port in ports)
+                yield return (host, port);
     }
 
     private static async Task CheckOne(string host, int port, int timeoutMs,

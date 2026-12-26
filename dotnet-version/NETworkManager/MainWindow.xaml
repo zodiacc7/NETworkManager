@@ -277,22 +277,27 @@
                     <DataGridTemplateColumn x:Name="StatusColumn" Header="STATUS" Width="*" SortMemberPath="Status">
                       <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
-                          <Border CornerRadius="6" Padding="9,3" Background="{DynamicResource Panel2Brush}">
-                            <TextBlock Text="{Binding Status, Converter={StaticResource StatusText}}" FontSize="11"
-                                       FontWeight="SemiBold" HorizontalAlignment="Center"
+                          <Border x:Name="StatusBadge" CornerRadius="6" Padding="9,3"
+                                  Background="{DynamicResource Panel2Brush}">
+                            <TextBlock x:Name="StatusBadgeText"
+                                       Text="{Binding Status, Converter={StaticResource StatusText}}"
+                                       FontSize="11" FontWeight="SemiBold" HorizontalAlignment="Center"
                                        Foreground="{DynamicResource MutedBrush}" />
-                            <DataTemplate.Triggers>
-                              <DataTrigger Binding="{Binding Status}" Value="Open">
-                                <Setter Property="Background" Value="{DynamicResource MintSoftBrush}" />
-                              </DataTrigger>
-                              <DataTrigger Binding="{Binding Status}" Value="Timeout">
-                                <Setter Property="Background" Value="{DynamicResource WarnSoftBrush}" />
-                              </DataTrigger>
-                              <DataTrigger Binding="{Binding Status}" Value="Error">
-                                <Setter Property="Background" Value="{DynamicResource DangerSoftBrush}" />
-                              </DataTrigger>
-                            </DataTemplate.Triggers>
                           </Border>
+                          <DataTemplate.Triggers>
+                            <DataTrigger Binding="{Binding Status}" Value="Open">
+                              <Setter TargetName="StatusBadge" Property="Background" Value="{DynamicResource MintSoftBrush}" />
+                              <Setter TargetName="StatusBadgeText" Property="Foreground" Value="{DynamicResource MintTextBrush}" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Status}" Value="Timeout">
+                              <Setter TargetName="StatusBadge" Property="Background" Value="{DynamicResource WarnSoftBrush}" />
+                              <Setter TargetName="StatusBadgeText" Property="Foreground" Value="{DynamicResource WarnTextBrush}" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Status}" Value="Error">
+                              <Setter TargetName="StatusBadge" Property="Background" Value="{DynamicResource DangerSoftBrush}" />
+                              <Setter TargetName="StatusBadgeText" Property="Foreground" Value="{DynamicResource DangerTextBrush}" />
+                            </DataTrigger>
+                          </DataTemplate.Triggers>
                         </DataTemplate>
                       </DataGridTemplateColumn.CellTemplate>
                     </DataGridTemplateColumn>
@@ -424,18 +429,22 @@
                     <DataGridTemplateColumn x:Name="MonitorChangeColumn" Header="CHANGE" Width="112">
                       <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
-                          <Border CornerRadius="6" Padding="9,3" Background="{DynamicResource Panel2Brush}">
-                            <TextBlock Text="{Binding ChangeText}" FontSize="11" FontWeight="SemiBold"
-                                       HorizontalAlignment="Center" Foreground="{DynamicResource MutedBrush}" />
-                            <DataTemplate.Triggers>
-                              <DataTrigger Binding="{Binding ChangeKey}" Value="up">
-                                <Setter Property="Background" Value="{DynamicResource MintSoftBrush}" />
-                              </DataTrigger>
-                              <DataTrigger Binding="{Binding ChangeKey}" Value="down">
-                                <Setter Property="Background" Value="{DynamicResource DangerSoftBrush}" />
-                              </DataTrigger>
-                            </DataTemplate.Triggers>
+                          <Border x:Name="ChangeBadge" CornerRadius="6" Padding="9,3"
+                                  Background="{DynamicResource Panel2Brush}">
+                            <TextBlock x:Name="ChangeBadgeText" Text="{Binding ChangeText}" FontSize="11"
+                                       FontWeight="SemiBold" HorizontalAlignment="Center"
+                                       Foreground="{DynamicResource MutedBrush}" />
                           </Border>
+                          <DataTemplate.Triggers>
+                            <DataTrigger Binding="{Binding ChangeKey}" Value="up">
+                              <Setter TargetName="ChangeBadge" Property="Background" Value="{DynamicResource MintSoftBrush}" />
+                              <Setter TargetName="ChangeBadgeText" Property="Foreground" Value="{DynamicResource MintTextBrush}" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding ChangeKey}" Value="down">
+                              <Setter TargetName="ChangeBadge" Property="Background" Value="{DynamicResource DangerSoftBrush}" />
+                              <Setter TargetName="ChangeBadgeText" Property="Foreground" Value="{DynamicResource DangerTextBrush}" />
+                            </DataTrigger>
+                          </DataTemplate.Triggers>
                         </DataTemplate>
                       </DataGridTemplateColumn.CellTemplate>
                     </DataGridTemplateColumn>

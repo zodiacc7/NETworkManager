@@ -15,7 +15,8 @@ A network scanning and proxy-monitoring toolkit with a Python implementation
 | Implementation | Directory | Status |
 |---|---|---|
 | Python desktop (Tkinter) + web dashboard (FastAPI/WebSocket) | `python-version/` | Maintained, tested |
-| Native Rust/Win32 application | `rust-version/` | Primary development path |
+| Native Rust/Win32 application | `rust-version/` | Existing implementation (maintenance / evaluation) |
+| Native C# / WPF desktop (new) | `dotnet-version/` | Alpha 1 foundation; Windows CI build in progress |
 
 ## Repository layout
 
@@ -28,7 +29,8 @@ NETworkManager/
 │   ├── monitor.py         # Recurring proxy monitoring state machine
 │   ├── serve.py           # Safe launcher (loopback bind + token policy)
 │   └── index.html         # Dashboard UI
-├── rust-version/          # Cargo project: engine.rs + Win32 GUI (win_gui.rs)
+├── rust-version/          # Existing Rust engine / Win32 GUI
+├── dotnet-version/        # New C# / WPF Windows desktop (alpha)
 ├── tests/                 # pytest suite for the Python implementation
 ├── benchmarks/            # Reproducible micro-benchmarks (no invented numbers)
 ├── docs/                  # Architecture, security, roadmap, release readiness

@@ -740,6 +740,26 @@ pub enum UiEvent {
     Finished,
 }
 
+fn send_until_stopped<T>(
+    sender: &mpsc::SyncSender<T>,
+    mut value: T,
+    stop_flag: &AtomicBool,
+) -> bool {
+    loop {
+        if stop_flag.load(Ordering::Relaxed) {
+            return false;
+        }
+        match sender.try_send(value) {
+            Ok(()) => return true,
+            Err(mpsc::TrySendError::Full(returned)) => {
+                value = returned;
+                thread::yield_now();
+            }
+            Err(mpsc::TrySendError::Disconnected(_)) => return false,
+        }
+    }
+}
+
 pub fn run_pipeline(
     cfg: ScanConfig,
     stop_flag: Arc<AtomicBool>,
@@ -940,14 +960,18 @@ pub fn run_pipeline(
                     };
 
                     if mode == ScanMode::ProxyOnly {
-                        let _ = s2_sender.send(OpenPortRecord {
-                            ip,
-                            port,
-                            tcp_ms: 0,
-                            service: "Direct".to_string(),
-                            banner: String::new(),
-                            method: m_label,
-                        });
+                        let _ = send_until_stopped(
+                            &s2_sender,
+                            OpenPortRecord {
+                                ip,
+                                port,
+                                tcp_ms: 0,
+                                service: "Direct".to_string(),
+                                banner: String::new(),
+                                method: m_label,
+                            },
+                            &stop,
+                        );
                     } else if let Some(op) = scan_tcp_port(ip, port, port_to, &m_label) {
                         if round_num == 1 {
                             open_tot_ref.fetch_add(1, Ordering::Relaxed);
@@ -971,7 +995,7 @@ pub fn run_pipeline(
                             }
                         }
                         if mode != ScanMode::PortScanOnly {
-                            let _ = s2_sender.send(op);
+                            let _ = send_until_stopped(&s2_sender, op, &stop);
                         }
                     } else if is_recurring {
                         // Closed port: only relevant for proxies we already track,
@@ -1017,7 +1041,11 @@ pub fn run_pipeline(
         drop(s2_tx);
 
         stream_targets(&cfg.rules, &stop_flag, |ip, port, label| {
-            let _ = s1_tx.send((ip, port, label.to_string()));
+            let _ = send_until_stopped(
+                &s1_tx,
+                (ip, port, label.to_string()),
+                &stop_flag,
+            );
         });
         drop(s1_tx);
 
@@ -1127,6 +1155,14 @@ pub fn run_pipeline(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn bounded_pipeline_send_exits_promptly_when_stopped() {
+        let (tx, _rx) = mpsc::sync_channel(1);
+        tx.send(1_u8).expect("fill channel");
+        let stop = AtomicBool::new(true);
+        assert!(!send_until_stopped(&tx, 2_u8, &stop));
+    }
 
     #[test]
     fn port_expression_is_expanded_and_deduplicated() {

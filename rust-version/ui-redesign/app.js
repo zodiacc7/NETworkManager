@@ -64,6 +64,13 @@
   };
   let language = "fa", portCount = 0, proxyCount = 0, scanRunning = false, listenerReady = false;
   const originalText = new Map();
+  const englishToPersian = {
+    "WORKSPACE": "فضای کاری",
+    "PREFERENCES": "تنظیمات برگزیده",
+    "v4.1 · UI Preview": "v4.1 · پیش‌نمایش رابط",
+    "Timeout پورت (ms)": "مهلت پورت (میلی‌ثانیه)",
+    "Timeout پروکسی (ms)": "مهلت پروکسی (میلی‌ثانیه)"
+  };
   const invoke = window.__TAURI__?.core?.invoke;
   const listen = window.__TAURI__?.event?.listen;
 
@@ -77,7 +84,7 @@
       if (language === "en") {
         node.nodeValue = translations[key] ? raw.replace(key, translations[key]) : raw;
       } else {
-        const fa = Object.keys(translations).find(source => translations[source] === key && source !== key);
+        const fa = englishToPersian[key] || Object.keys(translations).find(source => translations[source] === key && source !== key);
         node.nodeValue = fa ? raw.replace(key, fa) : raw;
       }
     }

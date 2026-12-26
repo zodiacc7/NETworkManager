@@ -26,6 +26,46 @@ jobs:
         run: dotnet publish dotnet-version/NETworkManager/NETworkManager.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -o artifacts/NETworkManager-dotnet-framework-dependent-win-x64
       - name: Publish standalone self-contained Windows x64
         run: dotnet publish dotnet-version/NETworkManager/NETworkManager.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o artifacts/NETworkManager-dotnet-self-contained-win-x64
+      - name: Add run instructions to both packages
+        # Both packages arrive as a zip. These notes answer the two reasons the lightweight exe
+        # refuses to start (no Desktop Runtime installed, or the file still inside the archive /
+        # marked as blocked by Windows), so the user does not have to guess.
+        shell: pwsh
+        run: |
+          $fd = "artifacts/NETworkManager-dotnet-framework-dependent-win-x64"
+          $sc = "artifacts/NETworkManager-dotnet-self-contained-win-x64"
+          $common = @(
+            "NETworkManager for Windows x64",
+            "================================================",
+            "",
+            "1) Extract the WHOLE zip first, then run NETworkManager.exe.",
+            "   Running the exe from inside the archive, or from a blocked download, is the usual",
+            "   reason for nothing happening at all.",
+            "   PowerShell:  Unblock-File .\NETworkManager.exe",
+            "",
+            "2) اول فایل را از حالت فشرده خارج کنید (Extract All) بعد exe را اجرا کنید.",
+            "   راست‌کلیک روی فایل → Properties → Unblock. به Administrator نیازی نیست.",
+            "",
+            "3) هر خطای شروع اینجا نوشته می‌شود:",
+            "   %APPDATA%\NETworkManager\startup.log",
+            ""
+          )
+          Set-Content -Path (Join-Path $fd "README.txt") -Encoding utf8 -Value ($common + @(
+            "This package is the LIGHTWEIGHT one (framework-dependent):",
+            "  it needs the .NET 10 Desktop Runtime (x64) installed on the machine:",
+            "  https://dotnet.microsoft.com/download/dotnet/10.0",
+            "  Check with:  dotnet --list-runtimes   (look for Microsoft.WindowsDesktop.App 10.x)",
+            "  Without that runtime the exe exits without showing a window - use the",
+            "  self-contained package instead, it bundles the runtime.",
+            ""
+          ))
+          Set-Content -Path (Join-Path $sc "README.txt") -Encoding utf8 -Value ($common + @(
+            "This package is SELF-CONTAINED: no .NET installation is needed.",
+            ""
+          ))
+          Get-ChildItem artifacts -Recurse -File | ForEach-Object {
+            "{0,12}  {1}" -f $_.Length, $_.FullName.Replace((Get-Location).Path + "\", "")
+          }
       - name: Upload lightweight package
         uses: actions/upload-artifact@v4
         with:

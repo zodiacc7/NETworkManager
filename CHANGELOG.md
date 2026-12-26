@@ -44,6 +44,16 @@
 - Preferences are loaded at start and saved on change (`Services/AppSettings.cs`).
 
 ### Fixed (.NET/WPF edition)
+- The application now reports why it could not open: `App` builds the main window itself (no
+  `StartupUri`), catches construction failures, and every launch plus unhandled exception (UI
+  thread, AppDomain, unobserved task) is appended to `%APPDATA%\NETworkManager\startup.log`
+  (`Services/CrashLog.cs`), with a dialog naming that file. Previously a startup exception simply
+  ended the process, which looked exactly like "the exe does not run".
+- Added `RollForward=LatestMajor`, so the framework-dependent package also runs on a newer Desktop
+  Runtime than the one it was built against.
+- Both CI packages now carry a bilingual `README.txt` covering the two real reasons the lightweight
+  exe refuses to start: running it from inside the zip / a blocked download, and a missing
+  `Microsoft.WindowsDesktop.App` 10.x runtime (with the check command and the download link).
 - Every control (buttons, inputs, combo boxes, scroll bars, data grid, progress bar,
   tooltip) is re-templated, so the light default WPF chrome no longer breaks the layout.
 - Added an embedded application icon (`Assets/app.ico`, 16–256 px) for the executable,

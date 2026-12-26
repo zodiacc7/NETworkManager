@@ -23,6 +23,16 @@ Windows app does not carry over yet is the terminal/Tk front-end and the mitmpro
 
 ## Windows x64 packages
 
+Each package ships with a `README.txt` next to the exe. If `NETworkManager.exe` opens nothing at
+all, the order of things to check is: **extract the whole zip first** (running the exe from inside
+the archive, or from a file Windows marked as downloaded, does nothing visible), then **unblock**
+it (`right-click → Properties → Unblock`, or `Unblock-File .\NETworkManager.exe`), then — for the
+lightweight package — confirm the **.NET Desktop Runtime 10 x64** is installed
+(`dotnet --list-runtimes` must show `Microsoft.WindowsDesktop.App 10.x`). Every launch and every
+unhandled exception is appended to `%APPDATA%\NETworkManager\startup.log`, so a failure that shows
+no window still leaves a trail; the app also reports fatal errors in a dialog instead of
+disappearing.
+
 GitHub Actions builds two separate packages:
 
 1. **Framework-dependent (smaller):** requires the .NET 10 Desktop Runtime to be installed on the target Windows PC.

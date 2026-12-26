@@ -10,6 +10,9 @@
     <RootNamespace>NETworkManager</RootNamespace>
     <Version>1.0.0-alpha.1</Version>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- The lightweight package runs on whatever Desktop Runtime is installed, including a newer
+         major version; without this it refuses to start on a machine that only has, say, .NET 11. -->
+    <RollForward>LatestMajor</RollForward>
     <!-- Explorer/taskbar icon for the produced executable. -->
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     <AssemblyTitle>NETworkManager</AssemblyTitle>

@@ -75,6 +75,7 @@ public partial class MainWindow : Window
         ThemeManager.Apply(_settings.Theme, _settings.Accent);
         _isPersian = _settings.Language == "fa";
 
+        CrashLog.Write("window: InitializeComponent");
         InitializeComponent();
         DataContext = this;
 
@@ -107,6 +108,7 @@ public partial class MainWindow : Window
             ("settings", NavSettingsHost, NavSettingsIcon, NavSettingsText),
         };
 
+        CrashLog.Write("window: settings and theme");
         BuildCombos();
         _methods.AddRange(MethodStore.Load());
         BuildMethodCombo();
@@ -120,6 +122,7 @@ public partial class MainWindow : Window
         RefreshResultsState();
         RefreshMonitorState();
         RefreshHistoryState();
+        CrashLog.Write("window: language and navigation");
         ApplyLanguage();
         BuildAccentSwatches();
         Navigate(_section);
@@ -130,6 +133,7 @@ public partial class MainWindow : Window
             TargetsBox.Focus();
             if (_settings.SaveHistory) RefreshHistory();
         };
+        CrashLog.Write($"window: constructed (language {_settings.Language}, theme {_settings.Theme}, accent {_settings.Accent})");
     }
 
     // ==================================================================== navigation

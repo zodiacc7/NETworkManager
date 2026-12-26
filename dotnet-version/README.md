@@ -28,7 +28,10 @@ all, the order of things to check is: **extract the whole zip first** (running t
 the archive, or from a file Windows marked as downloaded, does nothing visible), then **unblock**
 it (`right-click → Properties → Unblock`, or `Unblock-File .\NETworkManager.exe`), then — for the
 lightweight package — confirm the **.NET Desktop Runtime 10 x64** is installed
-(`dotnet --list-runtimes` must show `Microsoft.WindowsDesktop.App 10.x`). Every launch and every
+(`dotnet --list-runtimes` must show `Microsoft.WindowsDesktop.App 10.x`; install it with
+`winget install Microsoft.DotNet.DesktopRuntime.10`, or without admin rights via
+`dotnet-install.ps1 -Channel 10 -Runtime windowsdesktop`). On Windows N/KN editions WPF also needs
+the Media Feature Pack. Every launch and every
 unhandled exception is appended to `%APPDATA%\NETworkManager\startup.log`, so a failure that shows
 no window still leaves a trail; the app also reports fatal errors in a dialog instead of
 disappearing.

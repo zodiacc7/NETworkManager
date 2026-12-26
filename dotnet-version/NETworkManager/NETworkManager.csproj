@@ -8,6 +8,9 @@
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <AssemblyName>NETworkManager</AssemblyName>
     <RootNamespace>NETworkManager</RootNamespace>
+    <!-- Program.Main wraps the whole startup (including App.xaml parsing) so a failure is
+         reported in a dialog and in startup.log instead of the process quietly exiting. -->
+    <StartupObject>NETworkManager.Program</StartupObject>
     <Version>1.0.0-alpha.1</Version>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <!-- The lightweight package runs on whatever Desktop Runtime is installed, including a newer

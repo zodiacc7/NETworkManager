@@ -27,9 +27,8 @@ jobs:
       - name: Publish standalone self-contained Windows x64
         run: dotnet publish dotnet-version/NETworkManager/NETworkManager.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o artifacts/NETworkManager-dotnet-self-contained-win-x64
       - name: Add run instructions to both packages
-        # Both packages arrive as a zip. These notes answer the two reasons the lightweight exe
-        # refuses to start (no Desktop Runtime installed, or the file still inside the archive /
-        # marked as blocked by Windows), so the user does not have to guess.
+        # Both packages arrive as a zip and the lightweight one needs a Desktop Runtime. These
+        # notes are copied next to the exe so a silent failure can be diagnosed without guessing.
         shell: pwsh
         run: |
           $fd = "artifacts/NETworkManager-dotnet-framework-dependent-win-x64"
@@ -38,29 +37,43 @@ jobs:
             "NETworkManager for Windows x64",
             "================================================",
             "",
-            "1) Extract the WHOLE zip first, then run NETworkManager.exe.",
-            "   Running the exe from inside the archive, or from a blocked download, is the usual",
-            "   reason for nothing happening at all.",
+            "IF NOTHING HAPPENS WHEN YOU RUN THE EXE, CHECK THESE THREE THINGS.",
+            "",
+            "1) Extract the whole zip first, then run NETworkManager.exe.",
+            "   Running the exe from inside the archive, or from a file Windows marked as blocked,",
+            "   is the most common reason for a silent failure.",
             "   PowerShell:  Unblock-File .\NETworkManager.exe",
             "",
-            "2) اول فایل را از حالت فشرده خارج کنید (Extract All) بعد exe را اجرا کنید.",
-            "   راست‌کلیک روی فایل → Properties → Unblock. به Administrator نیازی نیست.",
+            "2) اول فایل را کامل از حالت فشرده خارج کنید (Extract All)، سپس exe را اجرا کنید.",
+            "   روی exe راست‌کلیک → Properties → Unblock. این برنامه به Administrator نمی‌خواهد.",
             "",
-            "3) هر خطای شروع اینجا نوشته می‌شود:",
+            "3) هر خطای شروع این‌جا نوشته می‌شود:",
             "   %APPDATA%\NETworkManager\startup.log",
+            "   اگر این فایل اصلاً ساخته نشد، یعنی کد برنامه اجرا نشده و مشکل رانتایم دات‌نت است.",
+            "   اگر ساخته شد، خط آخر دلیل را می‌گوید و یک پنجرهٔ خطا هم نمایش داده می‌شود.",
             ""
           )
           Set-Content -Path (Join-Path $fd "README.txt") -Encoding utf8 -Value ($common + @(
-            "This package is the LIGHTWEIGHT one (framework-dependent):",
-            "  it needs the .NET 10 Desktop Runtime (x64) installed on the machine:",
-            "  https://dotnet.microsoft.com/download/dotnet/10.0",
-            "  Check with:  dotnet --list-runtimes   (look for Microsoft.WindowsDesktop.App 10.x)",
-            "  Without that runtime the exe exits without showing a window - use the",
-            "  self-contained package instead, it bundles the runtime.",
+            "THIS PACKAGE IS THE LIGHTWEIGHT ONE (framework-dependent):",
+            "  it needs the .NET 10 DESKTOP Runtime x64 - WPF is not part of the base runtime.",
+            "",
+            "  check:   dotnet --list-runtimes",
+            "           look for a line like:  Microsoft.WindowsDesktop.App 10.0.x",
+            "  install: winget install Microsoft.DotNet.DesktopRuntime.10",
+            "           or https://dotnet.microsoft.com/download/dotnet/10.0 -> Desktop Runtime x64",
+            "  without admin rights, install it for your user only:",
+            "           pwsh -Command \"& { iwr https://dot.net/v1/dotnet-install.ps1 -OutFile dotnet-install.ps1; ./dotnet-install.ps1 -Channel 10 -Runtime windowsdesktop }\"",
+            "           then run the exe again (it is found automatically in %USERPROFILE%\dotnet)",
+            "",
+            "  To see the real reason, run it from a terminal instead of double-clicking:",
+            '           .\NETworkManager.exe',
+            "  On an N or KN edition of Windows, WPF also needs the Media Feature Pack.",
+            "  If you would rather install nothing, use the self-contained package: it bundles the",
+            "  runtime and has no prerequisites.",
             ""
           ))
           Set-Content -Path (Join-Path $sc "README.txt") -Encoding utf8 -Value ($common + @(
-            "This package is SELF-CONTAINED: no .NET installation is needed.",
+            "THIS PACKAGE IS SELF-CONTAINED: no .NET installation is required.",
             ""
           ))
           Get-ChildItem artifacts -Recurse -File | ForEach-Object {

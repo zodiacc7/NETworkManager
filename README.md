@@ -40,7 +40,7 @@ Before running a web interface on a network, review its authentication, CORS, an
 
 The Rust implementation is the intended primary development path. The Python implementation is retained for compatibility, maintenance, and behavioral comparison while the Rust engine is hardened.
 
-See [docs/ROADMAP.md](docs/ROADMAP.md) for planned work. See each implementation directory for its own setup and usage instructions.
+See [docs/ROADMAP.md](docs/ROADMAP.md) for planned work and [docs/RELEASE_READINESS.md](docs/RELEASE_READINESS.md) for the verified release status and publication checklist. See each implementation directory for its own setup and usage instructions.
 
 ## License
 

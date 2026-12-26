@@ -95,7 +95,8 @@ public static class ProxyValidator
         if (first is null) return null;
         var ms1 = ElapsedMs(started);
 
-        // 2) general internet access — a proxy that only answers ipify is not usable
+        // 2) Additional reachability probe. As in the Python implementation, a successful IP probe
+        // remains a valid result if this optional second probe is unavailable.
         var secondStart = Stopwatch.GetTimestamp();
         var reachable = await ProbeAsync(ip, port, timeout, ct, async (stream, link) =>
         {

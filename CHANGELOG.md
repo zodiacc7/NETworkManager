@@ -3,6 +3,34 @@
 ## Unreleased
 
 ### Added (.NET/WPF edition)
+- **Python feature parity for the scanner.** The proxy scanner now runs the same two-stage
+  pipeline as `python-version/desktop_scanner.py`: an asynchronous TCP port stage streams its open
+  endpoints into a raw HTTP `CONNECT` / SOCKS5 / SOCKS4a verification stage that resolves the exit
+  address through `api.ipify.org` and confirms real internet access with
+  `cp.cloudflare.com/generate_204` (`Services/ScanPipeline.cs`, `ProxyValidator.cs`, `HttpProbe.cs`).
+- Port expression parser with single ports, inclusive ranges, lists and mixed input, plus a live
+  port count and an inline error for the offending token (`Services/PortSpec.cs`).
+- Target grammar matching the Python edition: hostnames, plain IPs, explicit `ip:port` entries
+  (which override the port list), IPv4 ranges such as `10.0.0.5-20` and CIDR blocks such as
+  `192.168.1.0/24`, one entry per line or comma-separated, with `#` comments and
+  `scheme://` prefixes stripped (`Services/TargetSpec.cs`).
+- Editable port methods (add / delete / restore the built-in five, persisted to
+  `%APPDATA%\NETworkManager\methods.json` in the same shape as the Python `methods.json`) and a
+  per-target rule queue that overrides ports, method and label for individual hosts.
+- Four run modes — pipeline, ports only, proxies only and recurring — with a round interval,
+  max-round cap and a countdown label between rounds; stage-two protocol selection (HTTP, SOCKS5,
+  SOCKS4a), separate port/proxy timeouts and concurrency, `skip SSH banner ports`, banner capture
+  and a stability/flap index per endpoint (`Services/EndpointStats.cs`).
+- Exports: `open_ports.txt`, `results.csv`, `verified_proxies.txt`, `verified_proxies.csv` and a
+  timestamped `run-*.json` written to `%APPDATA%\NETworkManager\output` after each run, plus
+  Save-As CSV / proxy-list buttons, clipboard copy of the proxy list and an "open output folder"
+  shortcut. The verified proxies also live in their own tab next to the endpoint grid.
+- Scanner page rebuilt around six metric cards (targets, checked, open ports, verified proxies,
+  stability, elapsed), a collapsible event log, tabbed result grids and a rounded multi-line
+  target box; `Services/Limits.cs` mirrors the Python ceilings for rules, port specs, target text
+  and table rows.
+- Scan history records the run mode, rule count and verified proxies, and the history grid gained
+  MODE and PROXIES columns.
 - Runtime appearance switching: `Themes/Palette.Dark.xaml` and `Themes/Palette.Light.xaml`
   plus seven accent colours, applied by `ThemeManager` through merged `DynamicResource`
   dictionaries; the DWM title bar recolours with them and the choice is persisted.

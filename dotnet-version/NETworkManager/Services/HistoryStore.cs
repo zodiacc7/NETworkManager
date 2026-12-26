@@ -16,7 +16,11 @@ public sealed class HistoryEntry
     public string Ports { get; set; } = "";
     public int Checks { get; set; }
     public int Open { get; set; }
+    public int Verified { get; set; }
+    public string Mode { get; set; } = "pipeline";
+    public int Rules { get; set; }
     public List<ScanResult> Results { get; set; } = new();
+    public List<VerifiedProxy> Proxies { get; set; } = new();
 
     [JsonIgnore] public TimeSpan Duration => FinishedAt >= StartedAt ? FinishedAt - StartedAt : TimeSpan.Zero;
     [JsonIgnore] public int HostCount => Hosts.Split(new[] { ',', ';', ' ' }, StringSplitOptions.RemoveEmptyEntries).Length;

@@ -20,6 +20,8 @@ public partial class MainWindow : Window
 {
     // ------------------------------------------------------------------ data
     public ObservableCollection<ScanResult> Results { get; } = new();
+    public ObservableCollection<VerifiedProxy> Proxies { get; } = new();
+    public ObservableCollection<RuleRow> Rules { get; } = new();
     public ObservableCollection<MonitorEvent> MonitorEvents { get; } = new();
     public ObservableCollection<HistoryEntry> HistoryEntries { get; } = new();
 
@@ -54,6 +56,8 @@ public partial class MainWindow : Window
 
     private static readonly (int Ms, string Label)[] Timeouts = { (1000, "1 s"), (2500, "2.5 s"), (5000, "5 s"), (10000, "10 s") };
     private static readonly int[] ConcurrencyLevels = { 32, 64, 128, 256 };
+    private static readonly int[] PortLevels = { 16, 32, 64, 100, 128, 256, 512 };
+    private static readonly int[] RoundCounts = { 0, 3, 5, 10, 25, 50 };
     private static readonly int[] HistoryLimits = { 20, 60, 120, 250 };
 
     private static readonly (ToolKind Kind, string Fa, string En, string TargetFa, string TargetEn, string ArgFa, string ArgEn, string ArgValue, bool NeedsTarget, bool NeedsArg)[] ToolTable =
@@ -82,6 +86,8 @@ public partial class MainWindow : Window
         {
             if (_scanCts is null) return;
             _elapsed = _elapsed.Add(TimeSpan.FromSeconds(1));
+            _ramMb = Environment.WorkingSet / 1048576.0;
+            EngineRam.Text = $"mem {_ramMb:0} MB";
             RefreshMetrics();
         };
         _noticeTimer.Tick += (_, _) => HideNotice();
@@ -102,8 +108,13 @@ public partial class MainWindow : Window
         };
 
         BuildCombos();
+        _methods.AddRange(MethodStore.Load());
+        BuildMethodCombo();
         LoadSettingsIntoUi();
         ApplyFieldsFromSettings();
+
+        UpdatePortsCount();
+        RefreshQueueRows();
 
         RefreshMetrics();
         RefreshResultsState();
@@ -140,7 +151,6 @@ public partial class MainWindow : Window
 
         MarkActiveNav();
         ApplySectionHeader();
-        ExportButton.Visibility = section == "scanner" ? Visibility.Visible : Visibility.Collapsed;
 
         if (section == "history") RefreshHistory();
         if (section == "settings") RefreshSettingsUi();
@@ -178,66 +188,125 @@ public partial class MainWindow : Window
 
     // ==================================================================== scanner
 
+    private readonly ScanPipeline _pipeline = new();
+    private readonly List<ScanMethod> _methods = new();
+    private readonly List<TargetRule> _ruleList = new();
+    private readonly EndpointStats _stats = new();
+    private readonly StringBuilder _logBuilder = new();
+
+    private int _verified, _round, _totalRounds, _nextIn, _droppedPorts, _droppedProxies;
+    private double _ramMb;
+    private bool _showProxies;
+
+    // MAX_UI_TABLE_ROWS in the Python edition: the grid keeps only the newest rows while the
+    // lists below hold everything, so an export never loses data to the view limit.
+    private readonly List<ScanResult> _allResults = new();
+    private readonly List<VerifiedProxy> _allProxies = new();
+
+    /// <summary>Same four modes as Python's <c>ScanMode</c>, with the hint shown under the combo.</summary>
+    private static readonly (ScanModeKind Mode, string Fa, string En, string HintFa, string HintEn)[] ModeTable =
+    {
+        (ScanModeKind.Pipeline, "لایه‌ای (پورت + پراکسی)", "Pipeline (ports + proxies)",
+            "پورت‌های باز همان لحظه به مرحلهٔ اعتبارسنجی پراکسی می‌روند.",
+            "Open ports are handed to the proxy stage while stage one is still running."),
+        (ScanModeKind.PortOnly, "فقط پورت", "Ports only",
+            "فقط پورت‌های باز بررسی می‌شود؛ مرحلهٔ دوم اجرا نمی‌شود.",
+            "TCP reachability only — the proxy stage is skipped entirely."),
+        (ScanModeKind.ProxyOnly, "فقط پراکسی", "Proxies only",
+            "پورت‌ها از پیش باز فرض می‌شوند و فقط اعتبارسنجی پراکسی انجام می‌شود.",
+            "Endpoints are assumed open; only the proxy verification runs."),
+        (ScanModeKind.Recurring, "دوره‌ای", "Recurring",
+            "بعد از هر دور، شمارش معکوس تا دور بعد؛ شاخص پایداری جمع می‌شود.",
+            "Repeats the plan after a countdown; stability counters keep accumulating."),
+    };
+
     private async void Start_Click(object sender, RoutedEventArgs e)
     {
         if (_scanCts is not null) return;
 
-        var hosts = ParseHosts(TargetsBox.Text);
-        if (!TryParsePorts(PortsBox.Text, out var ports)) return;
-        if (hosts.Length == 0 || ports.Count == 0)
+        if (PortSpec.Validate(PortsBox.Text) is { Length: > 0 } badToken)
         {
-            ShowNotice(T("حداقل یک میزبان و یک پورت وارد کنید.", "Enter at least one host and at least one port."), NoticeKind.Warning);
+            ShowNotice(T($"عبارت پورت معتبر نیست: «{badToken}» — عدد ۱ تا ۶۵۵۳۵ یا رنج مثل 1000-1010.",
+                         $"Invalid port expression “{badToken}” — use numbers 1-65535 or ranges like 1000-1010."),
+                NoticeKind.Warning);
+            PortsBox.Focus();
+            PortsBox.SelectAll();
             return;
         }
 
+        if (PortsBox.Text.Length > Limits.MaxPortSpec)
+        {
+            ShowNotice(T($"عبارت پورت بلندتر از {Limits.MaxPortSpec} نویسه است — از متودهای رنج‌دار استفاده کنید.",
+                         $"The port expression is longer than {Limits.MaxPortSpec} characters — use a ranged method instead."),
+                NoticeKind.Warning);
+            return;
+        }
+
+        if (TargetsBox.Text.Length > Limits.MaxTargetText)
+        {
+            ShowNotice(T($"متن میزبان‌ها بلندتر از {Limits.MaxTargetText:N0} نویسه است — آن را به چند بخش تقسیم کنید.",
+                         $"Target text exceeds the {Limits.MaxTargetText:N0} character limit — split it into smaller runs."),
+                NoticeKind.Warning);
+            return;
+        }
+
+        var (hosts, _) = TargetSpec.CountPlan(TargetsBox.Text);
+        if (hosts > Limits.MaxExpandedTargets)
+        {
+            ShowNotice(T($"طرح بیش از {Limits.MaxExpandedTargets:N0} میزبان تولید می‌کند — بلوک CIDR را کوچک‌تر کنید.",
+                         $"The plan expands past {Limits.MaxExpandedTargets:N0} hosts — narrow the CIDR block."),
+                NoticeKind.Warning);
+            return;
+        }
+
+        var work = BuildWorkItems();
+        if (work.Count == 0)
+        {
+            ShowNotice(T("هیچ ترکیب میزبان و پورتی ساخته نشد؛ میزبان و پورت را بررسی کنید.",
+                         "No host × port combination was produced — check the targets and the port expression."),
+                NoticeKind.Warning);
+            return;
+        }
+
+        if (work.Count > MaxWorkItems)
+        {
+            ShowNotice(T($"این طرح {work.Count:N0} بررسی دارد که از سقف {MaxWorkItems:N0} بیشتر است. رنج را کوچک‌تر کنید.",
+                         $"This plan is {work.Count:N0} checks, above the {MaxWorkItems:N0} limit. Narrow the range."),
+                NoticeKind.Warning);
+            return;
+        }
+
+        var options = NewPipelineOptions();
         HideNotice();
+        ResetRunState(work);
 
-        Results.Clear();
-        _checked = 0;
-        _open = 0;
-        _targets = hosts.Length;
-        _total = hosts.Length * ports.Count;
-        _elapsed = TimeSpan.Zero;
-
-        var startedAt = DateTime.Now;
         _scanCts = new CancellationTokenSource();
         SetScanningState(true);
         RefreshMetrics();
         RefreshResultsState();
+        LogLine(T($"شروع اسکن: {work.Count} بررسی، حالت {T(ModeName(options.Mode), options.Mode.ToString())}",
+                  $"Scan started: {work.Count} checks, mode {options.Mode}"));
 
-        var concurrency = int.TryParse((ConcurrencyBox.SelectedItem as ComboBoxItem)?.Content?.ToString(), out var c) ? c : _settings.Concurrency;
-
+        var startedAt = DateTime.Now;
+        ScanSummary summary;
         try
         {
-            await _engine.RunAsync(hosts, ports, concurrency, _settings.TimeoutMs, result =>
-            {
-                return Dispatcher.InvokeAsync(() =>
-                {
-                    Results.Add(result);
-                    _checked++;
-                    if (result.Status == "Open") _open++;
-                    RefreshMetrics();
-                    RefreshResultsState();
-                }).Task;
-            }, _scanCts.Token);
-
-            _elapsedTimer.Stop();
-            SetEngineStatus(EngineStatus.Completed);
-            ArchiveScan(startedAt, hosts, ports);
-            ShowNotice(T($"اسکن کامل شد: {_checked} بررسی، {_open} پورت باز.",
-                         $"Scan finished: {_checked} checks, {_open} open ports."), NoticeKind.Success);
+            summary = await _pipeline.RunAsync(work, options,
+                port => Dispatcher.InvokeAsync(() => OnPortCheck(port)).Task,
+                proxy => Dispatcher.InvokeAsync(() => OnProxyCheck(proxy)).Task,
+                round => Dispatcher.InvokeAsync(() => OnRound(round)).Task,
+                _scanCts.Token);
         }
         catch (OperationCanceledException)
         {
-            _elapsedTimer.Stop();
-            SetEngineStatus(EngineStatus.Stopped);
-            ShowNotice(T($"اسکن متوقف شد: {_checked} بررسی انجام شده بود.", $"Scan stopped after {_checked} checks."), NoticeKind.Info);
+            summary = new ScanSummary(_round, _checked, _open, _verified, TimeSpan.Zero);
         }
         catch (Exception ex)
         {
-            _elapsedTimer.Stop();
             SetEngineStatus(EngineStatus.Error);
+            LogLine(T("خطا در اسکن: " + ex.Message, "Scan error: " + ex.Message));
             ShowNotice(T($"خطا در اسکن: {ex.Message}", $"Scan failed: {ex.Message}"), NoticeKind.Error);
+            summary = new ScanSummary(_round, _checked, _open, _verified, TimeSpan.Zero);
         }
         finally
         {
@@ -248,6 +317,190 @@ public partial class MainWindow : Window
             RefreshMetrics();
             RefreshResultsState();
         }
+
+        var elapsed = summary.Elapsed.TotalSeconds > 0 ? summary.Elapsed : _elapsed;
+        _elapsed = elapsed;
+        SetEngineStatus(EngineStatus.Completed);
+
+        var files = new List<string>();
+        if (WriteFilesCheck.IsChecked == true)
+            files = ExportService.WriteRun(RunInfo(startedAt, options, summary), _allResults, _allProxies);
+
+        ArchiveScan(startedAt, summary, options);
+        RefreshMetrics();
+        RefreshResultsState();
+
+        var finished = T($"اسکن کامل شد: {_checked} بررسی، {_open} پورت باز، {_verified} پراکسی معتبر.",
+                         $"Scan finished: {_checked} checks, {_open} open ports, {_verified} verified proxies.");
+        if (files.Count > 0)
+            finished += " " + T("فایل‌ها: ", "Files: ") + string.Join("، ", files.Select(System.IO.Path.GetFileName));
+        ShowNotice(finished, NoticeKind.Success);
+        LogLine(finished);
+    }
+
+    private const int MaxWorkItems = Limits.MaxScanWork;
+
+    /// <summary>
+    /// Hosts × ports for the main box plus every queued rule. A target that carries its own port
+    /// (<c>1.2.3.4:8080</c>, or a CIDR/range token with <c>:port</c>) is checked on that port only,
+    /// exactly like <c>iter_target_combinations</c> in the Python edition.
+    /// </summary>
+    private List<WorkItem> BuildWorkItems()
+    {
+        var work = new List<WorkItem>();
+        var ports = PortSpec.Parse(PortsBox.Text);
+        var method = SelectedMethod();
+        var methodName = method?.NameEn is { Length: > 0 } en ? en : (method?.Name ?? "Direct");
+
+        foreach (var target in TargetSpec.Parse(TargetsBox.Text))
+        {
+            var chosen = target.Port is int explicitPort ? new[] { explicitPort } : ports;
+            foreach (var port in chosen)
+                work.Add(new WorkItem(target.Host, port, "", methodName));
+        }
+
+        work.AddRange(MethodStore.Expand(_ruleList, _methods));
+        return work;
+    }
+
+    private PipelineOptions NewPipelineOptions() => new()
+    {
+        Mode = SelectedMode(),
+        PortTimeoutMs = PositiveTag(PortTimeoutBox, _settings.TimeoutMs),
+        ProxyTimeoutMs = PositiveTag(ProxyTimeoutBox, 4500),
+        PortConcurrency = PositiveTag(PortConcurrencyBox, _settings.Concurrency),
+        ProxyConcurrency = PositiveTag(ProxyConcurrencyBox, 100),
+        Protocols = SelectedProtocols(),
+        SkipSshBanner = SkipSshCheck.IsChecked == true,
+        GrabBanners = BannerCheck.IsChecked == true,
+        RoundIntervalSeconds = PositiveTag(IntervalBox, _settings.MonitorIntervalSeconds),
+        MaxRounds = IntTag(RoundsBox),
+    };
+
+    private ScanRunInfo RunInfo(DateTime startedAt, PipelineOptions options, ScanSummary summary) => new()
+    {
+        StartedAt = startedAt,
+        FinishedAt = DateTime.Now,
+        Mode = options.Mode.ToString().ToLowerInvariant(),
+        Rules = _ruleList.Count,
+        PortsChecked = summary.PortsChecked,
+        OpenCount = summary.OpenCount,
+        VerifiedCount = summary.Verified,
+        RamMb = _ramMb,
+        Ports = PortsBox.Text.Trim(),
+        Hosts = TargetsBox.Text.Trim().Replace('\r', ' ').Replace('\n', ' ')
+    };
+
+    private void ResetRunState(List<WorkItem> work)
+    {
+        Results.Clear();
+        Proxies.Clear();
+        _allResults.Clear();
+        _allProxies.Clear();
+        _droppedPorts = 0;
+        _droppedProxies = 0;
+        _stats.Clear(); // a run is scored on its own rounds, never on the previous plan
+        _checked = 0;
+        _open = 0;
+        _verified = 0;
+        _round = 0;
+        _nextIn = 0;
+        _totalRounds = SelectedMode() == ScanModeKind.Recurring ? Math.Max(IntTag(RoundsBox), 0) : 1;
+        _targets = work.Select(w => w.Host).Distinct(StringComparer.OrdinalIgnoreCase).Count();
+        _total = work.Count;
+        _elapsed = TimeSpan.Zero;
+    }
+
+    private void OnPortCheck(PortCheck check)
+    {
+        var row = new ScanResult(check.Item.Host, check.Item.Port, check.Status, check.TcpMs,
+            check.Service, check.At, check.Item.Label, "",
+            check.Status == "Open" ? Trim(check.Banner, 60) : "");
+
+        _allResults.Add(row);
+        if (Results.Count >= Limits.MaxUiTableRows)
+        {
+            Results.RemoveAt(0);
+            _droppedPorts++;
+        }
+        Results.Add(row);
+
+        _checked++;
+        if (check.Status != "Open") return;
+        _open++;
+
+        if (!_showProxies) Results.Items.Refresh();
+        LogLine(T($"{check.Item.Host}:{check.Item.Port} باز — {check.TcpMs:0.0} ms" +
+                  (check.Banner.Length > 0 ? $"  [{Trim(check.Banner, 40)}]" : ""),
+                  $"{check.Item.Host}:{check.Item.Port} open — {check.TcpMs:0.0} ms" +
+                  (check.Banner.Length > 0 ? $"  [{Trim(check.Banner, 40)}]" : "")));
+    }
+
+    private void OnProxyCheck(ProxyCheck check)
+    {
+        if (check.Verdict is null)
+        {
+            var stats = _stats.RecordDown(check.Item.Host, check.Item.Port, check.TcpMs);
+            if (stats.Changed)
+                LogLine(T($"{check.Item.Host}:{check.Item.Port} پراکسی نبود",
+                          $"{check.Item.Host}:{check.Item.Port} is not a usable proxy"));
+            return;
+        }
+
+        var verdict = check.Verdict;
+        var record = _stats.RecordUp(check.Item.Host, check.Item.Port, verdict.AvgMs, verdict.Type, verdict.ExitIp);
+
+        for (var i = 0; i < Results.Count; i++)
+        {
+            var hit = Results[i];
+            if (hit.Host != check.Item.Host || hit.Port != check.Item.Port) continue;
+            Results[i] = hit with { Exit = verdict.ExitIp };
+            if (!_showProxies) Results.Items.Refresh();
+            break;
+        }
+
+        var row = new VerifiedProxy(check.Item.Host, check.Item.Port, verdict.Type, verdict.ExitIp, verdict.AvgMs,
+            verdict.Method, record.Record.Stability, record.Record.Flaps, record.Record.Checks, verdict.At);
+
+        var stored = _allProxies.FindIndex(p => p.Host == row.Host && p.Port == row.Port);
+        if (stored >= 0) _allProxies[stored] = row;
+        else if (_allProxies.Count < Limits.MaxStoredProxies) _allProxies.Add(row);
+
+        var slot = -1;
+        for (var i = 0; i < Proxies.Count; i++)
+            if (Proxies[i].Host == row.Host && Proxies[i].Port == row.Port) { slot = i; break; }
+
+        if (slot >= 0) Proxies[slot] = row;
+        else
+        {
+            if (Proxies.Count >= Limits.MaxUiTableRows)
+            {
+                Proxies.RemoveAt(0);
+                _droppedProxies++;
+            }
+            Proxies.Add(row);
+        }
+
+        _verified = _allProxies.Count;
+        MetricVerified.Text = _verified.ToPersianDigits();
+        ProxyCount.Text = _verified.ToPersianDigits();
+
+        if (_showProxies) ProxyGrid.Items.Refresh();
+        LogLine(T($"{verdict.Type}✔ {row.Plain} — خروجی {verdict.ExitIp}، {verdict.AvgMs:0.0} ms، پایداری {row.Stability}%",
+                  $"{verdict.Type} OK {row.Plain} — exit {verdict.ExitIp}, {verdict.AvgMs:0.0} ms, stability {row.Stability}%"));
+    }
+
+    private void OnRound(RoundInfo info)
+    {
+        _round = info.Round;
+        _nextIn = info.SecondsToNext;
+        _total = Math.Max(_total, info.PortsChecked);
+        _ramMb = Environment.WorkingSet / 1048576.0;
+        EngineRound.Text = T($"دور {info.Round}" + (info.TotalRounds > 0 ? $" / {info.TotalRounds}" : ""),
+                             $"round {info.Round}" + (info.TotalRounds > 0 ? $" / {info.TotalRounds}" : ""));
+        EngineRam.Text = $"mem {_ramMb:0} MB";
+        if (info.SecondsToNext > 0)
+            ProgressLabel.Text = T($"دور بعد از {info.SecondsToNext} ثانیه…", $"next round in {info.SecondsToNext} s…");
     }
 
     private void Stop_Click(object sender, RoutedEventArgs e)
@@ -255,66 +508,388 @@ public partial class MainWindow : Window
         if (_scanCts is null) return;
         SetEngineStatus(EngineStatus.Stopping);
         ShowNotice(T("درخواست توقف ارسال شد.", "Stop requested."), NoticeKind.Info);
+        LogLine(T("درخواست توقف…", "stop requested…"));
         _scanCts.Cancel();
     }
 
-    private void Export_Click(object sender, RoutedEventArgs e)
+    // ------------------------------------------------------ view switch + log
+
+    private void ViewEndpoints_Click(object sender, RoutedEventArgs e) => ShowResultsView(proxies: false);
+
+    private void ViewProxies_Click(object sender, RoutedEventArgs e) => ShowResultsView(proxies: true);
+
+    private void ShowResultsView(bool proxies)
     {
-        if (Results.Count == 0)
+        _showProxies = proxies;
+        ResultsGrid.Visibility = proxies ? Visibility.Collapsed : Visibility.Visible;
+        ProxyGrid.Visibility = proxies ? Visibility.Visible : Visibility.Collapsed;
+        ViewEndpointsButton.Style = (Style)FindResource(proxies ? "TabButton" : "TabButtonActive");
+        ViewProxiesButton.Style = (Style)FindResource(proxies ? "TabButtonActive" : "TabButton");
+        ProxyCount.Text = proxies ? ProxyHeaderFor(Proxies.Count) : Proxies.Count.ToPersianDigits();
+        ResultsTitle.Text = proxies ? T("پراکسی‌های معتبر", "Verified proxies") : T("نتایج اسکن", "Scan Results");
+        ResultsHint.Text = proxies
+            ? T("پراکسی‌هایی که مرحلهٔ دوم را با موفقیت رد شدند.", "Endpoints that answered stage two with a real exit address.")
+            : T("نتایج هم‌زمان با پایان هر بررسی نمایش داده می‌شوند.", "Live results appear here as checks complete.");
+        RefreshResultsState();
+    }
+
+    private string ProxyHeaderFor(int count) => _isPersian
+        ? $"{count.ToPersianDigits()} پراکسی"
+        : count == 1 ? "1 proxy" : $"{count} proxies";
+
+    private void LogToggle_Click(object sender, RoutedEventArgs e)
+    {
+        LogPanel.Visibility = LogPanel.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
+        LogToggleButton.Style = (Style)FindResource(LogPanel.Visibility == Visibility.Visible ? "TabButtonActive" : "TabButton");
+        if (LogPanel.Visibility == Visibility.Visible) LogBox.ScrollToEnd();
+    }
+
+    private void LogLine(string text)
+    {
+        _logBuilder.Append(DateTime.Now.ToString("HH:mm:ss", CultureInfo.InvariantCulture)).Append("  ").Append(text).Append("\r\n");
+        while (_logBuilder.Length > 120_000)
+        {
+            var cut = _logBuilder.ToString().IndexOf('\n');
+            if (cut < 0) break;
+            _logBuilder.Remove(0, cut + 1);
+        }
+
+        LogBox.Text = _logBuilder.ToString();
+        LogBox.ScrollToEnd();
+    }
+
+    private static string Trim(string value, int max) => value.Length <= max ? value : value[..max] + "…";
+
+    // ------------------------------------------------------------------ exports
+
+    private void ExportCsv_Click(object sender, RoutedEventArgs e)
+    {
+        if (_allResults.Count == 0)
         {
             ShowNotice(T("نتیجه‌ای برای خروجی گرفتن وجود ندارد.", "There are no results to export yet."), NoticeKind.Warning);
             return;
         }
 
-        var dialog = new Microsoft.Win32.SaveFileDialog
-        {
-            Filter = T("فایل CSV (*.csv)|*.csv", "CSV file (*.csv)|*.csv"),
-            DefaultExt = ".csv",
-            FileName = $"networkmanager-results-{DateTime.Now:yyyyMMdd-HHmm}.csv"
-        };
-        if (dialog.ShowDialog() != true) return;
+        var name = $"networkmanager-results-{DateTime.Now:yyyyMMdd-HHmm}.csv";
+        if (SaveAs(name, ".csv") is not { } path) return;
 
-        var sb = new StringBuilder("Host,Port,Status,LatencyMs,Service,CheckedAt\r\n");
-        foreach (var r in Results)
-            sb.AppendLine(string.Join(',', Csv(r.Host), r.Port.ToString(CultureInfo.InvariantCulture), r.Status,
-                r.LatencyMs.ToString(CultureInfo.InvariantCulture), Csv(r.Service), r.CheckedAt.ToString("O", CultureInfo.InvariantCulture)));
+        if (ExportService.SaveTo(path, ExportService.Csv(_allResults)))
+            Done(T($"فایل ذخیره شد: {System.IO.Path.GetFileName(path)}", $"Saved {System.IO.Path.GetFileName(path)}"),
+                 T("خروجی CSV نوشته شد.", "CSV export written."));
+        else Failed();
+    }
+
+    private void ExportProxies_Click(object sender, RoutedEventArgs e)
+    {
+        if (_allProxies.Count == 0)
+        {
+            ShowNotice(T("پراکسی معتبری ثبت نشده است.", "No verified proxies to export yet."), NoticeKind.Warning);
+            return;
+        }
+
+        var name = $"networkmanager-proxies-{DateTime.Now:yyyyMMdd-HHmm}.txt";
+        if (SaveAs(name, ".txt") is not { } path) return;
+
+        if (ExportService.SaveTo(path, ExportService.VerifiedList(_allProxies, true)))
+            Done(T($"{_allProxies.Count} پراکسی ذخیره شد.", $"Saved {_allProxies.Count} proxies."),
+                 T("فهرست پراکسی‌ها نوشته شد.", "Proxy list written."));
+        else Failed();
+    }
+
+    private void CopyProxies_Click(object sender, RoutedEventArgs e)
+    {
+        if (_allProxies.Count == 0)
+        {
+            ShowNotice(T("پراکسی معتبری برای کپی کردن وجود ندارد.", "There are no verified proxies to copy."), NoticeKind.Warning);
+            return;
+        }
 
         try
         {
-            File.WriteAllText(dialog.FileName, sb.ToString(), new UTF8Encoding(true));
-            ShowNotice(T($"فایل ذخیره شد: {System.IO.Path.GetFileName(dialog.FileName)}", $"Saved {System.IO.Path.GetFileName(dialog.FileName)}"), NoticeKind.Success);
+            Clipboard.SetText(ExportService.VerifiedList(_allProxies, true));
+            ShowNotice(T($"{_allProxies.Count} پراکسی با نشانی کامل کپی شد.", $"{_allProxies.Count} proxies copied with their scheme."), NoticeKind.Success);
         }
         catch (Exception ex)
         {
-            ShowNotice(T($"ذخیره فایل ناموفق بود: {ex.Message}", $"Could not save the file: {ex.Message}"), NoticeKind.Error);
+            ShowNotice(T("کپی ناموفق بود: " + ex.Message, "Copy failed: " + ex.Message), NoticeKind.Error);
         }
     }
 
-    private static string Csv(string value) => $"\"{value.Replace("\"", "\"\"")}\"";
-
-    private static string[] ParseHosts(string text) => text
-        .Split(new[] { ',', ';', '\r', '\n', ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-        .Distinct(StringComparer.OrdinalIgnoreCase)
-        .ToArray();
-
-    private bool TryParsePorts(string text, out List<int> ports)
+    private string? SaveAs(string fileName, string extension)
     {
-        ports = new List<int>();
-        foreach (var part in text.Split(new[] { ',', ';', ' ', '\r', '\n' },
-                     StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        var dialog = new Microsoft.Win32.SaveFileDialog
         {
-            if (!int.TryParse(part, NumberStyles.None, CultureInfo.InvariantCulture, out var port) || port is < 1 or > 65535)
-            {
-                ShowNotice(T("فهرست پورت‌ها معتبر نیست؛ هر پورت باید عددی بین 1 و 65535 باشد.",
-                             "The port list is invalid — every entry must be a number between 1 and 65535."), NoticeKind.Warning);
-                return false;
-            }
+            Filter = ExportService.Filter(_isPersian),
+            DefaultExt = extension,
+            FileName = fileName
+        };
+        return dialog.ShowDialog() == true ? dialog.FileName : null;
+    }
 
-            if (!ports.Contains(port)) ports.Add(port);
+    private void Done(string persian, string english)
+    {
+        ShowNotice(T(persian, english), NoticeKind.Success);
+        LogLine(T(persian, english));
+    }
+
+    private void Failed() => ShowNotice(T("نوشتن فایل ناموفق بود.", "Could not write the file."), NoticeKind.Error);
+
+    private void OpenOutput_Click(object sender, RoutedEventArgs e) => OpenInExplorer(ExportService.OutputDirectory);
+
+    // ---------------------------------------------------------------- methods
+
+    private void BuildMethodCombo()
+    {
+        _suppressEvents = true;
+        var selected = SelectedMethodId();
+        MethodBox.Items.Clear();
+        MethodBox.Items.Add(new ComboBoxItem
+        {
+            Content = T("دستی — همان عبارت پایین", "Manual — the expression below"),
+            Tag = "",
+            ToolTip = T("هیچ متودی اعمال نمی‌شود؛ عبارت پورت تایپ‌شده استفاده می‌شود.",
+                        "No method is applied; the typed port expression is used as-is.")
+        });
+        foreach (var method in _methods)
+            MethodBox.Items.Add(new ComboBoxItem { Content = method.Label(_isPersian), Tag = method.Id, ToolTip = method.Detail(_isPersian) });
+
+        var match = MethodBox.Items.Cast<ComboBoxItem>().FirstOrDefault(i => Equals(i.Tag, selected));
+        MethodBox.SelectedItem = match ?? MethodBox.Items.Cast<ComboBoxItem>().FirstOrDefault();
+        _suppressEvents = false;
+        ShowMethodPorts();
+    }
+
+    private string? SelectedMethodId() => (MethodBox.SelectedItem as ComboBoxItem)?.Tag as string;
+
+    private ScanMethod? SelectedMethod() => _methods.FirstOrDefault(m => m.Id == SelectedMethodId());
+
+    private void Method_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!_uiReady || _suppressEvents) return;
+        ShowMethodPorts();
+    }
+
+    private void ShowMethodPorts()
+    {
+        var method = SelectedMethod();
+        if (method is null)
+        {
+            MethodDescription.Text = T("هر خط یک میزبان، IP، بازیهٔ IPv4 مثل 10.0.0.5-20 یا بلوک CIDR مثل 192.168.1.0/24؛ " +
+                                       "نشانی‌های با پورت صریح همان یک پورت را می‌کاوند.",
+                                       "One target per line: host, IP, an IPv4 range like 10.0.0.5-20 or a CIDR block like " +
+                                       "192.168.1.0/24. An explicit ip:port is checked on that port only.");
+            UpdatePortsCount();
+            return;
         }
 
-        return true;
+        PortsBox.Text = method.Ports;
+        MethodDescription.Text = method.Detail(_isPersian).Length > 0
+            ? method.Detail(_isPersian)
+            : T("بدون توضیح.", "No description.");
+        UpdatePortsCount();
+        RefreshQueueRows();
     }
+
+    private void MethodAdd_Click(object sender, RoutedEventArgs e)
+    {
+        var ports = PortsBox.Text.Trim();
+        if (PortSpec.Validate(ports) is { Length: > 0 } bad)
+        {
+            ShowNotice(T($"قبل از ذخیرهٔ متود، عبارت پورت را درست کنید: «{bad}»",
+                         $"Fix the port expression before saving a method: “{bad}”"), NoticeKind.Warning);
+            return;
+        }
+
+        var summary = PortSpec.Summarize(ports, 4);
+        var method = new ScanMethod
+        {
+            Id = MethodStore.NewId(summary),
+            Name = $"متود {_methods.Count + 1} ({summary})",
+            NameEn = $"Method {_methods.Count + 1} ({summary})",
+            Ports = ports,
+            Description = T("ساخته‌شده در نسخهٔ دسکتاپ", "Created in the desktop app"),
+            DescriptionEn = "Created in the desktop app"
+        };
+
+        _methods.Add(method);
+        MethodStore.Save(_methods);
+        BuildMethodCombo();
+        SelectMethod(method.Id);
+        ShowNotice(T($"متود «{method.Name}» ذخیره شد.", $"Saved method “{method.NameEn}”."), NoticeKind.Success);
+    }
+
+    private void MethodRemove_Click(object sender, RoutedEventArgs e)
+    {
+        var method = SelectedMethod();
+        if (method is null) return;
+
+        _methods.Remove(method);
+        MethodStore.Save(_methods);
+        BuildMethodCombo();
+        ShowNotice(T($"متود «{method.NameEn}» حذف شد.", $"Deleted method “{method.NameEn}”."), NoticeKind.Info);
+    }
+
+    private void MethodReset_Click(object sender, RoutedEventArgs e)
+    {
+        _methods.Clear();
+        _methods.AddRange(MethodStore.Load());
+        BuildMethodCombo();
+        ShowNotice(T("متودهای پیش‌فرض بازگردانی شد.", "Built-in methods restored."), NoticeKind.Info);
+    }
+
+    private void SelectMethod(string id)
+    {
+        _suppressEvents = true;
+        SelectByTag(MethodBox, id);
+        _suppressEvents = false;
+        ShowMethodPorts();
+    }
+
+    // ---------------------------------------------------------------- queue
+
+    private void RuleAdd_Click(object sender, RoutedEventArgs e)
+    {
+        if (_ruleList.Count >= Limits.MaxRules)
+        {
+            ShowNotice(T($"صف قواعد پر شده است (سقف {Limits.MaxRules}).", $"The rule queue is full ({Limits.MaxRules})."),
+                NoticeKind.Warning);
+            return;
+        }
+
+        var target = RuleTargetBox.Text.Trim();
+        if (target.Length == 0)
+        {
+            ShowNotice(T("برای افزودن قاعده، یک میزبان وارد کنید.", "Enter a target before adding a rule."), NoticeKind.Warning);
+            RuleTargetBox.Focus();
+            return;
+        }
+
+        var custom = RulePortsBox.Text.Trim();
+        if (custom.Length > 0 && PortSpec.Validate(custom) is { Length: > 0 } bad)
+        {
+            ShowNotice(T($"عبارت پورت قاعده معتبر نیست: «{bad}»", $"The rule's port expression is invalid: “{bad}”"), NoticeKind.Warning);
+            RulePortsBox.Focus();
+            return;
+        }
+
+        _ruleList.Add(new TargetRule
+        {
+            Target = target,
+            CustomPorts = custom,
+            MethodId = custom.Length > 0 ? "" : SelectedMethodId() ?? "",
+            Label = RuleLabelBox.Text.Trim()
+        });
+
+        RuleTargetBox.Clear();
+        RulePortsBox.Clear();
+        RuleLabelBox.Clear();
+        RefreshQueueRows();
+        ShowNotice(T("قاعده به صف اضافه شد.", "Rule queued."), NoticeKind.Success);
+    }
+
+    private void RuleRemove_Click(object sender, RoutedEventArgs e)
+    {
+        if (RulesGrid.SelectedIndex < 0 || RulesGrid.SelectedIndex >= _ruleList.Count)
+        {
+            ShowNotice(T("ابتدا یک قاعده را در فهرست انتخاب کنید.", "Select a rule in the list first."), NoticeKind.Warning);
+            return;
+        }
+
+        _ruleList.RemoveAt(RulesGrid.SelectedIndex);
+        RefreshQueueRows();
+    }
+
+    private void RuleClear_Click(object sender, RoutedEventArgs e)
+    {
+        if (_ruleList.Count == 0) return;
+        _ruleList.Clear();
+        Rules.Clear();
+        RefreshQueueRows();
+        ShowNotice(T("صف قواعد خالی شد.", "Rule queue cleared."), NoticeKind.Info);
+    }
+
+    private void RefreshQueueRows()
+    {
+        Rules.Clear();
+        foreach (var rule in _ruleList)
+        {
+            var summary = rule.CustomPorts.Length > 0 ? rule.CustomPorts : (_methods.FirstOrDefault(m => m.Id == rule.MethodId)?.Ports ?? "");
+            Rules.Add(new RuleRow(rule.Target, PortSpec.Summarize(summary, 3), rule.Label,
+                MethodStore.WorkItemCount(rule, _methods)));
+        }
+
+        QueueSummary.Text = _ruleList.Count == 0
+            ? T("صف خالی است — فقط میزبان‌های بالا اسکن می‌شوند", "Queue is empty — only the targets above are scanned")
+            : T($"{_ruleList.Count.ToPersianDigits()} قاعده — {PlanChecks().ToPersianDigits()} بررسی",
+                $"{_ruleList.Count} rules — {PlanChecks():N0} checks");
+        RuleRemoveButton.IsEnabled = RulesGrid.SelectedIndex >= 0;
+        RuleClearButton.IsEnabled = _ruleList.Count > 0;
+        RefreshPlanSize();
+    }
+
+    /// <summary>Checks the plan costs, without building the work list: hosts × ports plus every rule.</summary>
+    private int PlanChecks()
+    {
+        var (hosts, withPort) = TargetSpec.CountPlan(TargetsBox.Text);
+        var ports = Math.Max(PortSpec.Count(PortsBox.Text), 1);
+        return withPort + (hosts - withPort) * ports + RuleChecks();
+    }
+
+    private int RuleChecks() => _ruleList.Sum(r => MethodStore.WorkItemCount(r, _methods));
+
+    /// <summary>Keeps the targets/total metrics honest while the user edits the plan (idle state only).</summary>
+    private void RefreshPlanSize()
+    {
+        if (_scanCts is not null) return;
+        _targets = TargetSpec.Count(TargetsBox.Text);
+        _total = PlanChecks();
+        MetricTargets.Text = _targets.ToPersianDigits();
+        RefreshMetrics();
+    }
+
+    private void TargetsBox_Changed(object sender, TextChangedEventArgs e)
+    {
+        if (!_uiReady) return;
+        RefreshPlanSize();
+    }
+
+    private void RulesGrid_SelectionChanged(object sender, SelectionChangedEventArgs e) =>
+        RuleRemoveButton.IsEnabled = RulesGrid.SelectedIndex >= 0;
+
+    // ---------------------------------------------------------------- ports
+
+    private void PortsBox_Changed(object sender, TextChangedEventArgs e) => UpdatePortsCount();
+
+    private void UpdatePortsCount()
+    {
+        var ports = PortSpec.Parse(PortsBox.Text);
+        var bad = PortSpec.Validate(PortsBox.Text);
+        PortsCount.Text = bad is { Length: > 0 }
+            ? T($"«{bad}» معتبر نیست", $"“{bad}” is not a valid port")
+            : ports.Count == 0
+                ? T("هیچ پورتی انتخاب نشده", "No ports selected")
+                : T($"{ports.Count.ToPersianDigits()} پورت انتخاب شد", $"{ports.Count} ports selected");
+        PortsCount.SetResourceReference(TextBlock.ForegroundProperty,
+            bad is { Length: > 0 } || ports.Count == 0 ? "DangerTextBrush" : "MutedBrush");
+    }
+
+    // ---------------------------------------------------------------- mode
+
+    private ScanModeKind SelectedMode() => (ModeBox.SelectedItem as ComboBoxItem)?.Tag is ScanModeKind mode ? mode : ScanModeKind.Pipeline;
+
+    private string ModeName(ScanModeKind mode) => ModeTable.First(m => m.Mode == mode).Fa;
+
+    private List<ProxyProtocol> SelectedProtocols()
+    {
+        var list = new List<ProxyProtocol>();
+        if (HttpCheck.IsChecked == true) list.Add(ProxyProtocol.Http);
+        if (Socks5Check.IsChecked == true) list.Add(ProxyProtocol.Socks5);
+        if (Socks4Check.IsChecked == true) list.Add(ProxyProtocol.Socks4);
+        if (list.Count == 0) list.Add(ProxyProtocol.Http);
+        return list;
+    }
+
+    private static int PositiveTag(ComboBox box, int fallback) => IntTag(box) > 0 ? IntTag(box) : fallback;
 
     private void SetScanningState(bool scanning)
     {
@@ -322,8 +897,18 @@ public partial class MainWindow : Window
         StopButton.IsEnabled = scanning;
         TargetsBox.IsEnabled = !scanning;
         PortsBox.IsEnabled = !scanning;
-        ConcurrencyBox.IsEnabled = !scanning;
-        ExportButton.IsEnabled = !scanning && Results.Count > 0;
+        MethodBox.IsEnabled = !scanning;
+        ModeBox.IsEnabled = !scanning;
+        PortTimeoutBox.IsEnabled = !scanning;
+        ProxyTimeoutBox.IsEnabled = !scanning;
+        PortConcurrencyBox.IsEnabled = !scanning;
+        ProxyConcurrencyBox.IsEnabled = !scanning;
+        IntervalBox.IsEnabled = !scanning;
+        RoundsBox.IsEnabled = !scanning;
+        HttpCheck.IsEnabled = !scanning;
+        Socks5Check.IsEnabled = !scanning;
+        Socks4Check.IsEnabled = !scanning;
+        RuleAddButton.IsEnabled = !scanning;
         if (scanning)
         {
             _elapsed = TimeSpan.Zero;
@@ -333,6 +918,7 @@ public partial class MainWindow : Window
         else
         {
             _elapsedTimer.Stop();
+            _nextIn = 0;
         }
     }
 
@@ -360,9 +946,11 @@ public partial class MainWindow : Window
 
     private void RefreshMetrics()
     {
-        MetricTargets.Text = _targets.ToString(CultureInfo.InvariantCulture);
-        MetricChecked.Text = _checked.ToString(CultureInfo.InvariantCulture);
-        MetricOpen.Text = _open.ToString(CultureInfo.InvariantCulture);
+        MetricTargets.Text = _targets.ToPersianDigits();
+        MetricChecked.Text = _checked.ToPersianDigits();
+        MetricOpen.Text = _open.ToPersianDigits();
+        MetricVerified.Text = _verified.ToPersianDigits();
+        MetricStability.Text = StabilityText();
         MetricElapsed.Text = _elapsed.ToString(_elapsed.TotalHours >= 1 ? @"h\:mm\:ss" : @"mm\:ss", CultureInfo.InvariantCulture);
 
         var scanning = _scanCts is not null;
@@ -370,37 +958,71 @@ public partial class MainWindow : Window
         ScanProgress.Value = Math.Min(_checked, _total);
         ScanProgress.Visibility = _total > 0 ? Visibility.Visible : Visibility.Collapsed;
 
-        ProgressLabel.Text = scanning
+        ProgressLabel.Text = scanning && _nextIn > 0
+            ? T($"دور بعد از {_nextIn} ثانیه…", $"next round in {_nextIn} s…")
+            : scanning
             ? T($"{_checked} از {_total} بررسی انجام شد", $"{_checked} of {_total} checks completed")
             : _total > 0
                 ? T($"آخرین اسکن: {_checked} بررسی در {_elapsed:mm\\:ss}", $"Last scan: {_checked} checks in {_elapsed:mm\\:ss}")
                 : T("آماده برای شروع", "Idle — ready to scan");
     }
 
+    /// <summary>Caption above the grids: visible rows, plus a note when the view cap dropped older ones.</summary>
+    private void RefreshRowCount()
+    {
+        var count = _showProxies ? Proxies.Count : Results.Count;
+        var stored = _showProxies ? _allProxies.Count : _allResults.Count;
+        var dropped = _showProxies ? _droppedProxies : _droppedPorts;
+        ProxyCount.Text = _verified.ToPersianDigits();
+        ResultsCount.Text = _isPersian
+            ? (dropped > 0
+                ? $"{stored.ToPersianDigits()} نتیجه، {count.ToPersianDigits()} ردیف آخر نمایش داده می‌شود"
+                : $"{count.ToPersianDigits()} نتیجه")
+            : dropped > 0
+                ? $"{count} of {stored} rows shown"
+                : count == 1 ? "1 result" : $"{count} results";
+    }
+
+    /// <summary>Mean stability of the endpoints that are currently up — the recurrence score.</summary>
+    private string StabilityText()
+    {
+        var live = _stats.Records.Where(r => r.LastUp).ToList();
+        return live.Count == 0
+            ? "—"
+            : live.Average(r => (double)r.Stability).ToString("0", CultureInfo.InvariantCulture) + "%";
+    }
+
+    /// <summary>
+    /// Keeps the two grids, the empty state and its caption in sync with the selected tab —
+    /// the endpoints grid and the verified-proxy grid share one empty panel.
+    /// </summary>
     private void RefreshResultsState()
     {
-        var count = Results.Count;
-        ResultsCount.Text = _isPersian
-            ? $"{count.ToPersianDigits()} نتیجه"
-            : count == 1 ? "1 result" : $"{count} results";
+        RefreshRowCount();
 
-        EmptyState.Visibility = count == 0 ? Visibility.Visible : Visibility.Collapsed;
-        if (count == 0)
+        var rows = _showProxies ? Proxies.Count : Results.Count;
+        ResultsGrid.Visibility = !_showProxies && rows > 0 ? Visibility.Visible : Visibility.Collapsed;
+        ProxyGrid.Visibility = _showProxies && rows > 0 ? Visibility.Visible : Visibility.Collapsed;
+        EmptyState.Visibility = rows > 0 ? Visibility.Collapsed : Visibility.Visible;
+        if (rows > 0) return;
+
+        if (_showProxies)
         {
-            if (_scanCts is not null)
-            {
-                EmptyTitle.Text = T("در حال اسکن…", "Scanning…");
-                EmptyHint.Text = T("نتایج به‌محض پایان هر بررسی نمایش داده می‌شوند.", "Results appear here as soon as each check completes.");
-            }
-            else
-            {
-                EmptyTitle.Text = T("هنوز نتیجه‌ای ثبت نشده", "No results yet");
-                EmptyHint.Text = T("یک یا چند میزبان مجاز وارد کنید و دکمهٔ شروع اسکن را بزنید.",
-                                   "Enter one or more authorized hosts, then start a scan.");
-            }
+            EmptyTitle.Text = T("پراکسی معتبری پیدا نشد", "No verified proxies yet");
+            EmptyHint.Text = T("هیچ نقطه‌ای مرحلهٔ دوم را رد نکرد — حالت را روی لایه‌ای یا دوره‌ای بگذارید.",
+                               "Nothing passed stage two — use the pipeline or recurring mode with HTTP/SOCKS enabled.");
         }
-
-        ExportButton.IsEnabled = _section == "scanner" && _scanCts is null && count > 0;
+        else if (_scanCts is not null)
+        {
+            EmptyTitle.Text = T("در حال اسکن…", "Scanning…");
+            EmptyHint.Text = T("نتایج به‌محض پایان هر بررسی نمایش داده می‌شوند.", "Results appear as soon as each check completes.");
+        }
+        else
+        {
+            EmptyTitle.Text = T("هنوز نتیجه‌ای ثبت نشده", "No results yet");
+            EmptyHint.Text = T("یک یا چند میزبان مجاز وارد کنید و دکمهٔ شروع اسکن را بزنید.",
+                               "Enter one or more authorized hosts, then start a scan.");
+        }
     }
 
     // ==================================================================== monitor
@@ -409,9 +1031,9 @@ public partial class MainWindow : Window
     {
         if (_monitorTimer.IsEnabled) return;
 
-        _watchHosts = ParseHosts(MonitorTargetsBox.Text);
-        if (!TryParsePorts(MonitorPortsBox.Text, out var list)) return;
-        _watchPorts = list.ToArray();
+        if (PortSpec.Validate(MonitorPortsBox.Text) is { Length: > 0 }) return;
+        _watchHosts = MethodStore.SplitTargets(MonitorTargetsBox.Text).ToArray();
+        _watchPorts = PortSpec.Parse(MonitorPortsBox.Text).ToArray();
 
         if (_watchHosts.Length == 0 || _watchPorts.Length == 0)
         {
@@ -546,7 +1168,7 @@ public partial class MainWindow : Window
 
     // ==================================================================== history
 
-    private void ArchiveScan(DateTime startedAt, string[] hosts, List<int> ports)
+    private void ArchiveScan(DateTime startedAt, ScanSummary summary, PipelineOptions options)
     {
         if (!_settings.SaveHistory) return;
 
@@ -554,12 +1176,16 @@ public partial class MainWindow : Window
         {
             Id = HistoryStore.NewId(startedAt),
             StartedAt = startedAt,
-            FinishedAt = startedAt + _elapsed,
-            Hosts = string.Join(',', hosts),
-            Ports = string.Join(',', ports),
-            Checks = _checked,
-            Open = _open,
-            Results = Results.ToList()
+            FinishedAt = startedAt + (summary.Elapsed.TotalSeconds > 0 ? summary.Elapsed : _elapsed),
+            Hosts = TargetsBox.Text.Trim().Replace(',', ' '),
+            Ports = PortSpec.Summarize(PortsBox.Text, 12),
+            Checks = summary.PortsChecked,
+            Open = summary.OpenCount,
+            Verified = summary.Verified,
+            Mode = options.Mode.ToString().ToLowerInvariant(),
+            Rules = _ruleList.Count,
+            Results = Results.ToList(),
+            Proxies = Proxies.ToList()
         };
 
         if (HistoryStore.Save(entry, _settings.HistoryLimit) is not null) RefreshHistory();
@@ -818,8 +1444,27 @@ public partial class MainWindow : Window
 
     private void BuildCombos()
     {
-        for (var i = 0; i < ConcurrencyLevels.Length; i++)
-            ConcurrencyBox.Items.Add(new ComboBoxItem { Content = ConcurrencyLevels[i].ToString(CultureInfo.InvariantCulture) });
+        // ---- scanner plan controls: numbers come from settings, words from ApplyLanguage ----
+        foreach (var mode in ModeTable)
+            ModeBox.Items.Add(new ComboBoxItem { Content = mode.Fa, Tag = mode.Mode });
+
+        foreach (var (ms, _) in Timeouts)
+        {
+            PortTimeoutBox.Items.Add(new ComboBoxItem { Content = ms + " ms", Tag = ms });
+            ProxyTimeoutBox.Items.Add(new ComboBoxItem { Content = ms + " ms", Tag = ms });
+        }
+
+        foreach (var level in PortLevels)
+        {
+            PortConcurrencyBox.Items.Add(new ComboBoxItem { Content = level.ToString(CultureInfo.InvariantCulture), Tag = level });
+            ProxyConcurrencyBox.Items.Add(new ComboBoxItem { Content = level.ToString(CultureInfo.InvariantCulture), Tag = level });
+        }
+
+        foreach (var (seconds, fa, _) in Intervals)
+            IntervalBox.Items.Add(new ComboBoxItem { Content = fa, Tag = seconds });
+
+        foreach (var rounds in RoundCounts)
+            RoundsBox.Items.Add(new ComboBoxItem { Content = rounds.ToString(CultureInfo.InvariantCulture), Tag = rounds });
 
         foreach (var (seconds, fa, _) in Intervals)
             MonitorIntervalBox.Items.Add(new ComboBoxItem { Content = fa, Tag = seconds });
@@ -838,8 +1483,22 @@ public partial class MainWindow : Window
 
     private void RefreshSettingTexts()
     {
-        // Interval labels are the only combo contents that are words rather than numbers.
-        foreach (var box in new[] { MonitorIntervalBox, SettingMonitorBox })
+        foreach (var item in ModeBox.Items.Cast<ComboBoxItem>())
+        {
+            if (item.Tag is not ScanModeKind mode) continue;
+            var spec = ModeTable.First(m => m.Mode == mode);
+            item.Content = _isPersian ? spec.Fa : spec.En;
+            item.ToolTip = _isPersian ? spec.HintFa : spec.HintEn;
+        }
+
+        foreach (var item in RoundsBox.Items.Cast<ComboBoxItem>())
+        {
+            if (item.Tag is not int rounds) continue;
+            item.Content = rounds == 0 ? T("بی‌نهایت", "Unlimited") : rounds.ToString(CultureInfo.InvariantCulture);
+        }
+
+        // Interval labels are the only other combo contents that are words rather than numbers.
+        foreach (var box in new[] { IntervalBox, MonitorIntervalBox, SettingMonitorBox })
         {
             foreach (var item in box.Items.Cast<ComboBoxItem>())
             {
@@ -867,6 +1526,44 @@ public partial class MainWindow : Window
         _suppressEvents = false;
     }
 
+    /// <summary>Picks the combo entry nearest to <paramref name="value"/>; saved settings may be off-step.</summary>
+    private static void SelectNearest(ComboBox box, int value)
+    {
+        var best = box.Items.Cast<ComboBoxItem>().Where(i => i.Tag is int).MinBy(i => Math.Abs((int)i.Tag - value));
+        if (best is not null) box.SelectedItem = best;
+    }
+
+    /// <summary>
+    /// Explains the selected mode and shows only the inputs it uses — the mode hint and the
+    /// round controls behave exactly like the Python sidebar.
+    /// </summary>
+    private void ShowModeHint()
+    {
+        var spec = ModeTable.First(m => m.Mode == SelectedMode());
+        ModeHint.Text = _isPersian ? spec.HintFa : spec.HintEn;
+
+        var recurring = SelectedMode() == ScanModeKind.Recurring;
+        foreach (var element in new FrameworkElement[] { RoundsBox, RoundsLabel, IntervalBox, IntervalLabel })
+            element.Visibility = recurring ? Visibility.Visible : Visibility.Collapsed;
+
+        // Port-only mode has no stage two, so its options and proxy views are hidden.
+        var stageTwo = SelectedMode() != ScanModeKind.PortOnly;
+        foreach (var element in new FrameworkElement[]
+                 {
+                     ProtocolLabel, ProxyTimeoutLabel, ProxyConcurrencyLabel, SkipSshCheck,
+                     ViewProxiesButton, ExportProxiesButton, CopyProxiesButton
+                 })
+            element.Visibility = stageTwo ? Visibility.Visible : Visibility.Collapsed;
+
+        if (!stageTwo && _showProxies) ShowResultsView(false);
+    }
+
+    private void Mode_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (!_uiReady || _suppressEvents) return;
+        ShowModeHint();
+    }
+
     private static void SelectByTag(ComboBox box, object? tag)
     {
         var match = box.Items.Cast<ComboBoxItem>().FirstOrDefault(i => Equals(i.Tag, tag));
@@ -891,15 +1588,26 @@ public partial class MainWindow : Window
         SelectByTag(SettingMonitorBox, _settings.MonitorIntervalSeconds);
         SelectByTag(MonitorIntervalBox, _settings.MonitorIntervalSeconds);
         SettingPathBox.Text = AppSettings.FilePath;
+
+        // scanner plan defaults
+        SelectNearest(PortTimeoutBox, _settings.TimeoutMs);
+        SelectNearest(ProxyTimeoutBox, 4500);
+        SelectNearest(PortConcurrencyBox, _settings.Concurrency);
+        SelectNearest(ProxyConcurrencyBox, 100);
+        SelectByTag(ModeBox, ScanModeKind.Pipeline);
+        SelectByTag(RoundsBox, 0);
+        SelectNearest(IntervalBox, _settings.MonitorIntervalSeconds);
     }
 
     private void ApplyFieldsFromSettings()
     {
+        // The port expression itself belongs to the selected method; only the hosts and the
+        // monitor page take their defaults straight from settings.
         TargetsBox.Text = _settings.DefaultHosts;
         PortsBox.Text = _settings.DefaultPorts;
         MonitorPortsBox.Text = _settings.DefaultPorts;
         MonitorTargetsBox.Text = _settings.DefaultHosts;
-        SelectByContent(ConcurrencyBox, _settings.Concurrency.ToString(CultureInfo.InvariantCulture));
+        ShowMethodPorts();
     }
 
     private static void SelectByContent(ComboBox box, string content)
@@ -1105,8 +1813,6 @@ public partial class MainWindow : Window
         LanguageButton.ToolTip = T("تغییر زبان به انگلیسی", "Switch the interface to Persian");
         ThemeButton.Content = ThemeManager.IsDark ? "☀" : "☾";
         ThemeButton.ToolTip = T("تغییر تم بین تیره و روشن", "Toggle between the dark and light theme");
-        ExportButton.Content = T("خروجی CSV", "Export CSV");
-        ExportButton.ToolTip = T("ذخیرهٔ نتایج به‌صورت فایل CSV", "Save the current results as a CSV file");
 
         BrandSub.Text = T("نسخهٔ دسکتاپ · حرفه‌ای", "PRO · DESKTOP");
         SectionWorkspace.Text = T("فضای کاری", "WORKSPACE");
@@ -1122,31 +1828,97 @@ public partial class MainWindow : Window
             .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion?
             .Split('+')[0] ?? "1.0.0-alpha.1");
 
+        // ---- KPI strip: the six numbers the Python status bar shows ----
         MetricTargetsLabel.Text = T("میزبان‌ها", "TARGETS");
         MetricCheckedLabel.Text = T("بررسی‌شده", "CHECKED");
         MetricOpenLabel.Text = T("پورت‌های باز", "OPEN PORTS");
+        MetricVerifiedLabel.Text = T("پراکسی معتبر", "VERIFIED PROXIES");
+        MetricStabilityLabel.Text = T("پایداری", "STABILITY");
         MetricElapsedLabel.Text = T("زمان سپری‌شده", "ELAPSED");
-        MetricTargetsCaption.Text = T("میزبان‌های این اسکن", "Hosts in this scan");
+        MetricTargetsCaption.Text = T("میزبان‌های این طرح", "Hosts in this plan");
         MetricCheckedCaption.Text = T("بررسی‌های انجام‌شده", "Completed checks");
         MetricOpenCaption.Text = T("نقاط دسترسی‌پذیر", "Reachable endpoints");
+        MetricVerifiedCaption.Text = T("رد شده از مرحلهٔ دوم", "Passed stage two");
+        MetricStabilityCaption.Text = T("درصد بالا ماندن در دورها", "Uptime across rounds");
         MetricElapsedCaption.Text = T("مدت زمان اسکن جاری", "Current scan duration");
 
+        // ---- scan plan: editable methods + port expression ----
+        PlanTitle.Text = T("طرح اسکن", "Scan plan");
+        MethodLabel.Text = T("متود پورت (قابل ویرایش)", "METHOD / PROFILE (EDITABLE)");
+        MethodAddButton.ToolTip = T("عبارت پورت زیر را به‌عنوان متود تازه ذخیره کن", "Save the port expression below as a new method");
+        MethodRemoveButton.ToolTip = T("حذف متود انتخاب‌شده", "Delete the selected method");
+        MethodResetButton.ToolTip = T("بازگردانی متودهای پیش‌فرض", "Restore the built-in methods");
+        PortsLabel.Text = T("پورت‌ها (رنج مجاز)", "PORTS (RANGES ALLOWED)");
         TargetsLabel.Text = T("میزبان‌ها / نشانی‌های IP", "TARGET HOSTS / IPs");
-        PortsLabel.Text = T("پورت‌ها", "PORTS");
-        ConcurrencyLabel.Text = T("هم‌زمانی", "CONCURRENCY");
+
+        // ---- per-target rules queue ----
+        QueueTitle.Text = T("صف قواعد هر میزبان", "Per-target queue");
+        QueueHint.Text = T("برای یک میزبان پورت یا متود دیگری انتخاب کنید، بدون ترک صف.",
+                           "Give one host a different port set or method without leaving the queue.");
+        RuleTargetLabel.Text = T("میزبان", "TARGET");
+        RulePortsLabel.Text = T("پورت جایگزین", "PORT OVERRIDE");
+        RuleLabelLabel.Text = T("برچسب", "LABEL");
+        RuleAddButton.Content = T("افزودن قاعده به صف", "Add rule to queue");
+        RuleRemoveButton.Content = T("حذف", "Remove");
+        RuleClearButton.Content = T("پاک کردن", "Clear");
+        RuleTargetColumn.Header = T("میزبان", "TARGET");
+        RulePortsColumn.Header = T("پورت‌ها", "PORTS");
+        RuleLabelColumn.Header = T("برچسب", "LABEL");
+        RuleCountColumn.Header = T("بررسی", "CHECKS");
+
+        // ---- options: mode, stage-two protocols, timeouts, concurrency, rounds ----
+        OptionsTitle.Text = T("گزینه‌های اسکن", "Scan options");
+        OptionsHint.Text = T("مرحلهٔ اول پورت را باز می‌کند؛ مرحلهٔ دوم آن را به‌عنوان پراکسی واقعی می‌سنجد.",
+                             "Stage one opens the port, stage two checks it as a real proxy.");
+        ModeLabel.Text = T("حالت اجرا", "MODE");
+        ProtocolLabel.Text = T("پروتکل‌های مرحلهٔ دوم", "STAGE TWO PROTOCOLS");
+        SkipSshCheck.Content = T("رد کردن پورت‌های با بنر SSH", "Skip ports with an SSH banner");
+        BannerCheck.Content = T("خواندن بنر سرویس", "Read service banners");
+        WriteFilesCheck.Content = T("نوشتن فایل‌های نتیجه در پوشهٔ خروجی", "Write result files to the output folder");
+        PortTimeoutLabel.Text = T("مهلت پورت", "PORT TIMEOUT");
+        ProxyTimeoutLabel.Text = T("مهلت پراکسی", "PROXY TIMEOUT");
+        PortConcurrencyLabel.Text = T("هم‌زمانی پورت", "PORT CONCURRENCY");
+        ProxyConcurrencyLabel.Text = T("هم‌زمانی پراکسی", "PROXY CONCURRENCY");
+        IntervalLabel.Text = T("فاصلهٔ دورها", "ROUND INTERVAL");
+        RoundsLabel.Text = T("حداکثر دورها", "MAX ROUNDS");
+        SafetyNote.Text = T("فقط سیستم‌هایی را اسکن کنید که مالک آن‌ها هستید یا اجازهٔ آزمون دارید.",
+                            "Only scan systems you own or are explicitly authorized to assess.");
+
+        // ---- run controls and exports ----
         StartButton.Content = T("▶  شروع اسکن", "▶  Start Scan");
         StopButton.Content = T("■  توقف", "■  Stop");
         StartButton.ToolTip = T("میان‌بر: Ctrl+Enter", "Shortcut: Ctrl+Enter");
         StopButton.ToolTip = T("میان‌بر: Esc", "Shortcut: Esc");
+        ExportCsvButton.Content = T("CSV", "CSV");
+        ExportCsvButton.ToolTip = T("ذخیرهٔ همهٔ بررسی‌ها به‌صورت CSV", "Save every check as a CSV file");
+        ExportProxiesButton.Content = T("پراکسی‌ها", "Proxies");
+        ExportProxiesButton.ToolTip = T("ذخیرهٔ پراکسی‌های معتبر با نشانی کامل", "Save verified proxies with their scheme");
+        CopyProxiesButton.Content = T("کپی", "Copy");
+        CopyProxiesButton.ToolTip = T("کپی پراکسی‌های معتبر در کلیپ‌بورد", "Copy the verified proxies to the clipboard");
+        OpenOutputButton.ToolTip = T("باز کردن پوشهٔ خروجی", "Open the output folder");
+        LogToggleButton.Content = T("لاگ", "Log");
+        LogToggleButton.ToolTip = T("نمایش یا پنهان کردن رویدادهای اسکن", "Show or hide the scan log");
+        ViewEndpointsButton.Content = T("نقطه‌ها", "Endpoints");
+        ViewProxiesButton.Content = T("پراکسی معتبر", "Verified proxies");
 
-        ResultsTitle.Text = T("نتایج اسکن", "Scan Results");
-        ResultsHint.Text = T("نتایج هم‌زمان با پایان هر بررسی نمایش داده می‌شوند.", "Live results appear here as checks complete.");
+        // ---- grid headers ----
         HostColumn.Header = T("میزبان", "HOST");
         PortColumn.Header = T("پورت", "PORT");
         StatusColumn.Header = T("وضعیت", "STATUS");
         LatencyColumn.Header = T("تأخیر", "LATENCY");
         ServiceColumn.Header = T("سرویس", "SERVICE");
+        ExitColumn.Header = T("خروجی / برچسب", "EXIT / LABEL");
         CheckedAtColumn.Header = T("زمان بررسی", "CHECKED AT");
+        ProxyEndpointColumn.Header = T("پراکسی", "PROXY");
+        ProxyTypeColumn.Header = T("نوع", "TYPE");
+        ProxyExitColumn.Header = T("IP خروجی", "EXIT IP");
+        ProxyAvgColumn.Header = T("میانگین", "AVG");
+        ProxyStabilityColumn.Header = T("پایداری", "STABILITY");
+        ProxyChecksColumn.Header = T("بررسی‌ها", "CHECKS");
+        ProxyMethodColumn.Header = T("متود", "METHOD");
+        HistoryModeColumn.Header = T("حالت", "MODE");
+        HistoryVerifiedColumn.Header = T("پراکسی", "PROXIES");
+        HistoryPortsColumn.Header = T("پورت‌ها", "PORTS");
 
         MonitorTargetsLabel.Text = T("میزبان‌های تحت پایش", "HOSTS TO WATCH");
         MonitorPortsLabel.Text = T("پورت‌ها", "PORTS");
@@ -1223,8 +1995,17 @@ public partial class MainWindow : Window
         ApplySectionHeader();
         MarkActiveNav();
 
+        ShowModeHint();
+        BuildMethodCombo();
+        ShowMethodPorts();
+
         ResultsGrid.Items.Refresh();
+        ProxyGrid.Items.Refresh();
         MonitorGrid.Items.Refresh();
+        UpdatePortsCount();
+        RefreshQueueRows();
+
+        ShowResultsView(_showProxies);
         RefreshMetrics();
         RefreshResultsState();
         RefreshMonitorState();

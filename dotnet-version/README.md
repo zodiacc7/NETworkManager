@@ -2,13 +2,24 @@
 
 A new native Windows desktop implementation built with C# and WPF, taking architectural and UX lessons from the sibling [NetSanj](https://github.com/zodiacc7/NetSanj) project.
 
-## First alpha scope
-- Native WPF dark dashboard with Persian/English UI switching and RTL/LTR layout.
-- Asynchronous TCP reachability scanning for explicitly authorized hosts.
-- Bounded concurrency, per-connection timeout, cancellation, live results and CSV export.
-- Service labels for common ports.
+## Feature scope
+- Native WPF dashboard with Persian/English UI switching and RTL/LTR layout.
+- **Two-stage scan pipeline, ported from the Python edition**: an asynchronous TCP port stage that
+  feeds an open-ended proxy verification stage (HTTP `CONNECT`, SOCKS5 and SOCKS4a) which asks
+  `api.ipify.org` for the exit address and `cp.cloudflare.com/generate_204` for real internet access.
+- Port expressions (`22`, `1-1024`, `80,443,8080-8090`), editable port methods stored in
+  `methods.json`, and a per-target rule queue that overrides ports/method/label for one host.
+- Four run modes — pipeline, ports only, proxies only, recurring with a countdown between rounds —
+  plus per-endpoint stability, flap counting and an uptime percentage across rounds.
+- Bounded concurrency per stage, per-connection timeouts, cancellation, live results, an event log
+  and CSV / proxy-list / JSON exports written to `%APPDATA%\NETworkManager\output`.
+- Live monitoring, JSON scan history, network tools (ping, traceroute, DNS, adapters, WoL) and
+  settings — see the table below.
 
-This is the foundation, not feature parity with the Python edition yet. SOCKS4/5 and HTTP proxy protocol verification, CIDR/range input, monitoring, history and richer diagnostics are planned for subsequent alpha iterations.
+Target input accepts a hostname, an IP, an explicit `host:port` (that port wins), an IPv4 range
+(`10.0.0.5-20` or `10.0.0.5-9`) and a CIDR block (`192.168.1.0/24`), one entry per line or
+comma-separated, with `#` comments — the same grammar as the Python edition's target box. What the
+Windows app does not carry over yet is the terminal/Tk front-end and the mitmproxy-style listener.
 
 ## Windows x64 packages
 
@@ -45,7 +56,7 @@ Both are published as single-file Release builds. Download the matching artifact
 
 | Section | What it does |
 | --- | --- |
-| **Proxy Scanner** | Bounded TCP reachability scan of hosts × ports, live rows, metric cards, progress, CSV export. |
+| **Proxy Scanner** | The full pipeline: hosts × ports TCP stage, live HTTP/SOCKS5/SOCKS4a verification stage, editable port methods, per-target rule queue, run modes, stability tracking, live rows, six metric cards, progress, event log and CSV / proxy / JSON exports. |
 | **Live Monitor** | Re-runs the selected host/port set on an interval and logs every open→closed / closed→open transition with latency. |
 | **Scan History** | Finished scans archived as JSON under `%APPDATA%\NETworkManager\history`; load back into the scanner, delete, clear (two-step confirm), open folder. |
 | **Network Tools** | Ping, traceroute (TTL walk), DNS/A/AAAA + PTR lookup, local adapter inventory and Wake-on-LAN, streamed into a themed console. BCL only — no elevation, no external processes. |
@@ -53,6 +64,24 @@ Both are published as single-file Release builds. Download the matching artifact
 
 Keyboard: `Ctrl+Enter` starts the action of the visible section (scan / watch / run tool),
 `Esc` stops it — and closes an inline notice if nothing is running.
+
+## Scanner parity with the Python edition
+
+| Python (`python-version/desktop_scanner.py`) | .NET (`dotnet-version/NETworkManager`) |
+| --- | --- |
+| `parse_port_ranges` / `count_ports_in_spec` | `Services/PortSpec.cs` (`Parse`, `Count`, `Summarize`, `Validate`) |
+| `iter_target_combinations` (host, `ip:port`, IPv4 range, CIDR) | `Services/TargetSpec.cs` (`Parse`, `Count`, `CountPlan`) |
+| `WELL_KNOWN_SERVICES`, banner → service guess | `Services/ScanEngine.GuessService`, banner sniffing in `ScanPipeline` |
+| `raw_check_proxy_all` (HTTP / SOCKS5 / SOCKS4a) | `Services/ProxyValidator.cs`, `Services/HttpProbe.cs` |
+| `methods.json` CRUD in the sidebar | `Services/MethodStore.cs` + the editable method combo (add / delete / restore defaults) |
+| per-target rules queue | `RulesGrid` + `TargetRule` / `RuleRow`, expanded by `MethodStore.Expand` |
+| scan modes and the recurring countdown | `ScanModeKind` + `ScanPipeline.RunAsync`, published through `RoundInfo` |
+| stability / flap tracking | `Services/EndpointStats.cs` (uptime %, flaps, `up/total` checks) |
+| `open_ports.txt`, `results.csv`, `verified_proxies.txt/.csv`, timestamped JSON | `Services/ExportService.cs` (same names, in `%APPDATA%\NETworkManager\output`) |
+| `MAX_RULES`, `MAX_PORT_SPEC`, `MAX_TARGET_TEXT`, `MAX_UI_TABLE_ROWS`, `MAX_RECURRING_TRACKED` | `Services/Limits.cs` |
+
+Everything runs on the base class library only — no new NuGet packages, no elevation, and no
+spawned processes (the Python edition's `proxy`/`curl` fallbacks are replaced by raw socket probes).
 
 ## Build locally (Windows)
 

@@ -49,7 +49,8 @@ public sealed class ScanEngine
             await onResult(new ScanResult(host, port, status, Math.Round(started.Elapsed.TotalMilliseconds, 1), service, DateTime.Now));
     }
 
-    private static string GuessService(int port) => port switch
+    /// <summary>Static service guesses for the ports this app scans; shared with the pipeline.</summary>
+    public static string GuessService(int port) => port switch
     {
         21 => "FTP", 22 => "SSH", 23 => "Telnet", 25 => "SMTP", 53 => "DNS",
         80 => "HTTP", 110 => "POP3", 143 => "IMAP", 443 => "HTTPS", 445 => "SMB",

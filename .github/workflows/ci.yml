@@ -58,6 +58,21 @@ jobs:
       - name: Run the test suite
         run: python -m pytest -q
 
+  rust-ui-static:
+    name: Rust desktop UI static checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate frontend JavaScript
+        run: node --check rust-version/ui-redesign/app.js
+      - name: Validate Tauri configuration JSON
+        run: python -m json.tool rust-version/tauri.conf.json > /dev/null
+      - name: Verify frontend assets are present
+        run: |
+          test -s rust-version/ui-redesign/index.html
+          test -s rust-version/ui-redesign/app.css
+          test -s rust-version/ui-redesign/app.js
+
   rust-windows:
     name: Rust / Windows
     runs-on: windows-latest
@@ -65,7 +80,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions-rust-lang/setup-rust-toolchain@v1
         with:
-          toolchain: stable-x86_64-pc-windows-gnu
+          toolchain: stable-x86_64-pc-windows-msvc
           components: rustfmt, clippy
       # Advisory until the imported sources are reformatted and the remaining
       # style lints are addressed; both must be blocking before a release.
@@ -81,6 +96,9 @@ jobs:
       - name: cargo test
         working-directory: rust-version
         run: cargo test --all-targets
+      - name: Verify Tauri desktop configuration
+        working-directory: rust-version
+        run: cargo check --release
       - name: cargo build --release
         working-directory: rust-version
         run: cargo build --release

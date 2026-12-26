@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0b1020">
+  <title>NETworkManager Pro — UI Preview</title>
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <a class="brand" href="#"><span class="brand-mark">N</span><span><b>NETworkManager</b><small>PRO · NETWORK TOOLS</small></span></a>
+      <div class="nav-caption">WORKSPACE</div>
+      <button class="nav-item active" data-view="overview"><span>◫</span> نمای کلی</button>
+      <button class="nav-item" data-view="scanner"><span>⌕</span> اسکنر پورت</button>
+      <button class="nav-item" data-view="proxies"><span>◎</span> مانیتور پروکسی</button>
+      <button class="nav-item" data-view="results"><span>▤</span> نتایج اسکن</button>
+      <div class="nav-caption">PREFERENCES</div>
+      <button class="nav-item" data-view="settings"><span>⚙</span> تنظیمات</button>
+      <div class="sidebar-bottom"><span class="status-dot"></span><span>موتور Rust آماده است</span><small>v4.1 · UI Preview</small></div>
+    </aside>
+    <main class="main">
+      <header class="topbar"><div><div class="eyebrow">NETWORK INTELLIGENCE / DESKTOP</div><h1 id="page-title">نمای کلی</h1></div><div class="top-actions"><span class="live-pill"><i></i> سیستم آماده</span><button class="icon-btn" id="language-toggle" type="button" aria-label="Change language">EN</button><button class="icon-btn" id="theme-toggle" title="تغییر پوسته" type="button">◐</button><div class="avatar">NM</div></div></header>
+      <section class="view active" id="overview">
+        <div class="welcome"><div><span class="eyebrow">خوش آمدید</span><h2>وضعیت شبکه، در یک نگاه.</h2><p>ابزارهای اسکن و پایش شبکه را از یک فضای کاری یکپارچه مدیریت کنید.</p></div><div class="welcome-art"><span>⌁</span><i></i><b></b></div></div>
+        <div class="stat-grid">
+          <article class="stat-card"><div class="stat-head"><span>کل اهداف بررسی‌شده</span><span class="stat-icon blue">⌖</span></div><strong id="stat-checked">0</strong><small>در آخرین اجرای آزمایشی</small><div class="mini-track"><i style="width:76%"></i></div></article>
+          <article class="stat-card"><div class="stat-head"><span>پورت‌های باز</span><span class="stat-icon green">✓</span></div><strong id="stat-open">0</strong><small>۶٫۷٪ از کل بررسی‌ها</small><div class="mini-track green-track"><i style="width:42%"></i></div></article>
+          <article class="stat-card"><div class="stat-head"><span>پروکسی‌های فعال</span><span class="stat-icon purple">◎</span></div><strong id="stat-proxies">0</strong><small>از ۵۷ پروکسی ثبت‌شده</small><div class="mini-track purple-track"><i style="width:74%"></i></div></article>
+          <article class="stat-card"><div class="stat-head"><span>میانگین تأخیر</span><span class="stat-icon amber">◷</span></div><strong>128 <em>ms</em></strong><small>در آخرین پایش</small><div class="mini-track amber-track"><i style="width:34%"></i></div></article>
+        </div>
+        <div class="content-grid">
+          <article class="panel scan-panel"><div class="panel-title"><div><span class="eyebrow">QUICK ACTION</span><h3>شروع اسکن جدید</h3></div><span class="panel-symbol">⌕</span></div><label>آدرس هدف</label><input id="target" dir="ltr" value="192.168.1.1"><div class="field-row"><div><label>محدوده پورت</label><input id="quick-ports" dir="ltr" value="22 80 443 8080"></div><div><label>روش اسکن</label><select id="quick-mode"><option value="smart">Smart Pipeline</option><option value="ports">Port Scan Only</option><option value="proxy">Proxy Only</option><option value="recurring">Recurring Monitor</option></select></div></div><div class="action-row"><button class="primary" id="start-quick">▶　شروع اسکن</button><button class="secondary" data-go="scanner">تنظیمات پیشرفته</button></div><p class="hint" id="scan-hint">فرمان اسکن مستقیماً به موتور Rust ارسال می‌شود.</p></article>
+          <article class="panel activity"><div class="panel-title"><div><span class="eyebrow">RECENT ACTIVITY</span><h3>فعالیت‌های اخیر</h3></div><button class="text-btn" data-go="results">مشاهده همه</button></div><div class="activity-list"><div class="empty-row">پس از اجرای اسکن، رویدادهای واقعی در این بخش نمایش داده می‌شوند.</div></div></article>
+        </div>
+        <article class="panel table-panel"><div class="panel-title"><div><span class="eyebrow">LIVE SNAPSHOT</span><h3>آخرین نتایج پورت‌ها</h3></div><span class="table-meta">نمونه رابط کاربری</span></div><div class="table-wrap"><table><thead><tr><th>مقصد</th><th>پورت</th><th>سرویس</th><th>زمان پاسخ</th><th>وضعیت</th></tr></thead><tbody><tr><td colspan="5" class="empty-row">هنوز نتیجه‌ای دریافت نشده است؛ از بخش اسکنر، اسکن را شروع کنید.</td></tr></tbody></table></div></article>
+      </section>
+      <section class="view" id="scanner">
+        <article class="panel scanner-config"><div class="panel-title"><div><span class="eyebrow">RUST SCAN ENGINE</span><h3>پیکربندی اسکن</h3></div><span class="live-pill"><i></i> اتصال مستقیم به موتور</span></div>
+          <label for="scan-targets">اهداف (هر خط یک IP، دامنه، CIDR یا IP:Port)</label><textarea id="scan-targets" rows="4" dir="ltr" placeholder="192.168.1.1&#10;192.168.1.0/24&#10;example.com"></textarea>
+          <div class="field-row"><div><label for="scan-ports">پورت‌ها / محدوده</label><input id="scan-ports" dir="ltr" value="22 80 443 8080"></div><div><label for="scan-mode">حالت اجرا</label><select id="scan-mode"><option value="smart">اسکن هوشمند + بررسی پروکسی</option><option value="ports">فقط اسکن پورت</option><option value="proxy">فقط بررسی پروکسی</option><option value="recurring">مانیتورینگ تکرارشونده</option></select></div></div>
+          <div class="field-row"><div><label for="port-concurrency">هم‌زمانی پورت (۴ تا ۱۰۰۰)</label><input id="port-concurrency" type="number" min="4" max="1000" value="100"></div><div><label for="proxy-concurrency">هم‌زمانی پروکسی (۴ تا ۴۰۰)</label><input id="proxy-concurrency" type="number" min="4" max="400" value="50"></div></div>
+          <div class="field-row"><div><label for="port-timeout">Timeout پورت (ms)</label><input id="port-timeout" type="number" min="100" max="60000" value="1500"></div><div><label for="proxy-timeout">Timeout پروکسی (ms)</label><input id="proxy-timeout" type="number" min="250" max="120000" value="3500"></div></div>
+          <div class="field-row"><div><label for="recurring-interval">فاصله مانیتورینگ (ثانیه)</label><input id="recurring-interval" type="number" min="1" value="10"></div><div><label for="recurring-rounds">تعداد دورها (۰ = نامحدود)</label><input id="recurring-rounds" type="number" min="0" value="0"></div></div>
+          <div class="action-row"><button class="primary" id="start-scan">▶　شروع اسکن</button><button class="secondary" id="stop-scan" disabled>■　توقف</button><span class="hint" id="engine-status" role="status">آماده دریافت دستور</span></div>
+          <div class="progress-shell"><div id="scan-progress"></div></div>
+        </article>
+        <article class="panel table-panel"><div class="panel-title"><div><span class="eyebrow">LIVE RESULTS</span><h3>پورت‌های باز شناسایی‌شده</h3></div><span class="table-meta" id="live-count">۰ نتیجه</span></div><div class="table-wrap"><table><thead><tr><th>IP</th><th>پورت</th><th>سرویس</th><th>تأخیر</th><th>بنر</th></tr></thead><tbody id="live-port-results"><tr><td colspan="5" class="empty-row">هنوز نتیجه‌ای دریافت نشده است.</td></tr></tbody></table></div></article>
+        <article class="panel table-panel"><div class="panel-title"><div><span class="eyebrow">PROXY MONITOR</span><h3>پروکسی‌های تأییدشده</h3></div><span class="table-meta" id="proxy-count">۰ پروکسی</span></div><div class="table-wrap"><table><thead><tr><th>آدرس</th><th>پروتکل</th><th>IP خروجی</th><th>تأخیر</th><th>آپ‌تایم</th><th>قطع/وصل</th><th>وضعیت</th></tr></thead><tbody id="live-proxy-results"><tr><td colspan="7" class="empty-row">هنوز پروکسی تأییدشده‌ای دریافت نشده است.</td></tr></tbody></table></div></article>
+      </section>
+      <section class="view" id="proxies"><article class="panel table-panel"><div class="panel-title"><div><span class="eyebrow">LIVE PROXY MONITOR</span><h3>وضعیت زنده پراکسی‌ها</h3></div><span class="table-meta" id="proxy-count-page">۰ پروکسی</span></div><div class="table-wrap"><table><thead><tr><th>آدرس</th><th>پروتکل</th><th>IP خروجی</th><th>تأخیر</th><th>آپ‌تایم</th><th>قطع/وصل</th><th>وضعیت</th></tr></thead><tbody id="proxy-page-results"><tr><td colspan="7" class="empty-row">برای مشاهده نتایج، اسکن را اجرا کنید.</td></tr></tbody></table></div></article></section>
+      <section class="view" id="results"><article class="panel table-panel"><div class="panel-title"><div><span class="eyebrow">OPEN PORT DISCOVERY</span><h3>تمام پورت‌های باز شناسایی‌شده</h3></div><span class="table-meta" id="results-port-count">۰ نتیجه</span></div><div class="table-wrap"><table><thead><tr><th>IP</th><th>پورت</th><th>سرویس</th><th>تأخیر</th><th>بنر</th></tr></thead><tbody id="results-port-rows"><tr><td colspan="5" class="empty-row">هنوز نتیجه‌ای ثبت نشده است.</td></tr></tbody></table></div></article><article class="panel table-panel"><div class="panel-title"><div><span class="eyebrow">VERIFIED PROXIES</span><h3>پروکسی‌های تأییدشده</h3></div></div><div class="table-wrap"><table><thead><tr><th>آدرس</th><th>پروتکل</th><th>IP خروجی</th><th>تأخیر</th><th>آپ‌تایم</th><th>قطع/وصل</th><th>وضعیت</th></tr></thead><tbody id="results-proxy-rows"><tr><td colspan="7" class="empty-row">هنوز پروکسی‌ای ثبت نشده است.</td></tr></tbody></table></div></article></section>
+      <section class="view placeholder-view" id="settings"><article class="panel"><span class="eyebrow">PREFERENCES</span><h2>تنظیمات</h2><p>زبان، پوسته، هم‌زمانی اتصال‌ها، Timeout و تنظیمات پیشرفته برنامه در این بخش قرار می‌گیرند.</p></article></section>
+      <footer>NETworkManager Pro <span>•</span> رابط کاربری پیشنهادی برای نسخه Rust</footer>
+    </main>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>

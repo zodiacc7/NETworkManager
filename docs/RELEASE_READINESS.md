@@ -20,6 +20,19 @@ this state:
 
 Do not publish a production release until the unchecked items below are closed.
 
+## Rust desktop UI migration — PR #2
+
+The Rust Windows entry point is being migrated from the hand-built Win32 window to
+Tauri 2 + WebView2. The new interface is connected to the existing scan pipeline
+through `start_scan`, `stop_scan`, and `get_methods`; scan status, progress,
+open ports, proxy updates and counters are forwarded to the WebView.
+
+This migration is **not release-verified yet**. The PR must not be merged or tagged
+as a release until the Windows MSVC build succeeds and a manual Windows 10/11
+smoke test confirms startup, scan start/stop, live result delivery, output files,
+dark/light theme, and behavior when WebView2 Runtime is missing. The HTML opened
+in a normal browser is preview-only and cannot run scans.
+
 ## Imported from the reviewed archive
 
 - Python: `main.py`, `desktop_scanner.py`, `index.html`, `methods.json`,
@@ -47,8 +60,8 @@ Do not publish a production release until the unchecked items below are closed.
       Windows runner for the current commit (CI).
 - [ ] Run `cargo fmt --all` once, clear the remaining `cargo clippy -D warnings`
       style lints, then promote both steps from advisory to blocking in CI.
-- [ ] Verify the application manifest, icon/resources, configuration defaults
-      and clean-machine startup on Windows 10 and 11.
+- [ ] Verify the Tauri/WebView2 desktop startup, scan start/stop, live event delivery,
+      output files, configuration defaults, and clean-machine behavior on Windows 10/11.
 - [ ] Review dependency licences and choose a project licence
       (see `docs/DEPENDENCIES.md`); no distribution before that.
 - [x] Version aligned to `4.0.0` across `Cargo.toml`, `app.manifest`

@@ -1,12 +1,21 @@
 [package]
 name = "networkmanager-pro"
-version = "4.0.0"
+version = "4.1.0"
 edition = "2021"
 description = "NETworkManager Pro - Ultra-Fast Low-RAM Port Scanner & Recurring Proxy Monitor in Rust"
 
 [[bin]]
 name = "NETworkManager-Pro"
 path = "src/main.rs"
+
+[dependencies]
+[target.'cfg(windows)'.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tauri = { version = "2", features = [] }
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
 
 [profile.release]
 opt-level = 3

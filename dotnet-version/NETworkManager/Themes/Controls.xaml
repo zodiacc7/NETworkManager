@@ -15,7 +15,7 @@
   <!-- ============================ Text helpers ============================ -->
   <Style x:Key="SectionLabel" TargetType="TextBlock">
     <Setter Property="Foreground" Value="{DynamicResource MutedDimBrush}" />
-    <Setter Property="FontSize" Value="10" />
+    <Setter Property="FontSize" Value="12" />
     <Setter Property="FontWeight" Value="Bold" />
     <Setter Property="Margin" Value="4,0,4,10" />
   </Style>
@@ -34,7 +34,7 @@
 
   <Style x:Key="MetricValue" TargetType="TextBlock">
     <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
-    <Setter Property="FontSize" Value="26" />
+    <Setter Property="FontSize" Value="24" />
     <Setter Property="FontWeight" Value="Bold" />
     <Setter Property="Margin" Value="0,6,0,2" />
   </Style>
@@ -108,7 +108,7 @@
     <Setter Property="BorderBrush" Value="{DynamicResource StrokeBrush}" />
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="Padding" Value="16,0" />
-    <Setter Property="MinHeight" Value="38" />
+    <Setter Property="MinHeight" Value="40" />
     <Setter Property="MinWidth" Value="96" />
     <Setter Property="FontSize" Value="13" />
     <Setter Property="FontWeight" Value="SemiBold" />

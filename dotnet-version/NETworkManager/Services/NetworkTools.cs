@@ -39,6 +39,7 @@ public static class NetworkTools
         log.Report("");
 
         using var ping = new Ping();
+        var timeout = TimeSpan.FromMilliseconds(Math.Clamp(timeoutMs, 100, 30_000));
         var replies = 0;
         double total = 0, best = double.MaxValue, worst = 0;
 
@@ -252,7 +253,7 @@ public static class NetworkTools
             var endPoint = new IPEndPoint(IPAddress.Parse(target[..split]), int.Parse(target[(split + 1)..], CultureInfo.InvariantCulture));
             try
             {
-                await udp.SendAsync(packet, packet.Length, endPoint, ct);
+                await udp.SendAsync(packet, packet.Length, endPoint);
                 log.Report($"magic packet → {endPoint}  ({packet.Length} bytes, target {FormatMac(mac)})");
             }
             catch (Exception ex)

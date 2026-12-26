@@ -282,7 +282,7 @@ public partial class MainWindow : Window
         try
         {
             File.WriteAllText(dialog.FileName, sb.ToString(), new UTF8Encoding(true));
-            ShowNotice(T($"فایل ذخیره شد: {Path.GetFileName(dialog.FileName)}", $"Saved {Path.GetFileName(dialog.FileName)}"), NoticeKind.Success);
+            ShowNotice(T($"فایل ذخیره شد: {System.IO.Path.GetFileName(dialog.FileName)}", $"Saved {System.IO.Path.GetFileName(dialog.FileName)}"), NoticeKind.Success);
         }
         catch (Exception ex)
         {
@@ -482,7 +482,7 @@ public partial class MainWindow : Window
             result => { lock (gate) results.Add(result); return Task.CompletedTask; },
             CancellationToken.None);
 
-        var open = new HashSet<(string, int)>(results
+        var open = new HashSet<(string Host, int Port)>(results
             .Where(r => r.Status == "Open")
             .Select(r => (r.Host.ToLowerInvariant(), r.Port)));
 
@@ -729,7 +729,7 @@ public partial class MainWindow : Window
 
         // The console is read-only, so lines are buffered and re-assigned: identical behaviour
         // whether the box accepts user editing or not.
-        var log = new Progress<string>(AppendToolOutput);
+        IProgress<string> log = new Progress<string>(AppendToolOutput);
         AppendToolOutput($"── {T(spec.Fa, spec.En)} {(target.Length > 0 ? target : string.Empty)} · {DateTime.Now:HH:mm:ss} ──");
 
         var stopwatch = Stopwatch.StartNew();
@@ -873,7 +873,13 @@ public partial class MainWindow : Window
         if (match is not null) box.SelectedItem = match;
     }
 
-    private static T? TagOf<T>(ComboBox box) => box.SelectedItem is ComboBoxItem { Tag: T value } ? value : default;
+    // Explicit tag helpers: for an unconstrained generic parameter the compiler treats "T?"
+    // as "T, maybe null", so a generic accessor cannot hand back a real Nullable<int>/bool.
+    private static int IntTag(ComboBox box) => box.SelectedItem is ComboBoxItem { Tag: int value } ? value : 0;
+
+    private static bool? BoolTag(ComboBox box) => box.SelectedItem is ComboBoxItem { Tag: bool value } ? value : null;
+
+    private static string StringTag(ComboBox box, string fallback) => box.SelectedItem is ComboBoxItem { Tag: string value } ? value : fallback;
 
     private void LoadSettingsIntoUi()
     {
@@ -911,7 +917,7 @@ public partial class MainWindow : Window
     private void LanguageBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (!_uiReady || _suppressEvents) return;
-        var code = TagOf<string>(LanguageBox) ?? "en";
+        var code = StringTag(LanguageBox, "en");
         _isPersian = code == "fa";
         _settings.Language = code;
         _settings.Save();
@@ -921,7 +927,7 @@ public partial class MainWindow : Window
     private void ThemeBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (!_uiReady || _suppressEvents) return;
-        var mode = TagOf<string>(ThemeBox) ?? ThemeManager.DarkMode;
+        var mode = StringTag(ThemeBox, ThemeManager.DarkMode);
         _settings.Theme = mode;
         _settings.Save();
         ApplyTheme();
@@ -984,19 +990,23 @@ public partial class MainWindow : Window
 
         _settings.DefaultHosts = SettingHostsBox.Text.Trim();
         _settings.DefaultPorts = SettingPortsBox.Text.Trim();
-        if (TagOf<int>(SettingTimeoutBox) is > 0) _settings.TimeoutMs = TagOf<int>(SettingTimeoutBox)!.Value;
-        if (TagOf<int>(SettingConcurrencyBox) is > 0) _settings.Concurrency = TagOf<int>(SettingConcurrencyBox)!.Value;
-        if (TagOf<int>(SettingLimitBox) is > 0) _settings.HistoryLimit = TagOf<int>(SettingLimitBox)!.Value;
 
-        var monitorSeconds = TagOf<int>(SettingMonitorBox);
-        if (monitorSeconds is > 0)
+        var timeout = IntTag(SettingTimeoutBox);
+        if (timeout > 0) _settings.TimeoutMs = timeout;
+        var concurrency = IntTag(SettingConcurrencyBox);
+        if (concurrency > 0) _settings.Concurrency = concurrency;
+        var limit = IntTag(SettingLimitBox);
+        if (limit > 0) _settings.HistoryLimit = limit;
+
+        var monitorSeconds = IntTag(SettingMonitorBox);
+        if (monitorSeconds > 0)
         {
-            _settings.MonitorIntervalSeconds = monitorSeconds.Value;
-            SelectByTag(MonitorIntervalBox, monitorSeconds.Value);
-            if (_monitorTimer.IsEnabled) _monitorTimer.Interval = TimeSpan.FromSeconds(monitorSeconds.Value);
+            _settings.MonitorIntervalSeconds = monitorSeconds;
+            SelectByTag(MonitorIntervalBox, monitorSeconds);
+            if (_monitorTimer.IsEnabled) _monitorTimer.Interval = TimeSpan.FromSeconds(monitorSeconds);
         }
 
-        if (TagOf<bool>(SettingHistoryBox) is { } saveHistory) _settings.SaveHistory = saveHistory;
+        if (BoolTag(SettingHistoryBox) is { } saveHistory) _settings.SaveHistory = saveHistory;
 
         _settings.Save();
     }

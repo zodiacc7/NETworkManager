@@ -62,7 +62,7 @@ from monitor import ProxyMonitor
 BASE_DIR = Path(__file__).resolve().parent
 INDEX_FILE = BASE_DIR / "index.html"
 
-VERSION = "3.1.0"
+VERSION = "4.0.0"
 
 # Strict caps on in-memory lists so RAM stays flat even if millions of ports or
 # proxies are found: everything is streamed to disk in OUTPUT_DIR.

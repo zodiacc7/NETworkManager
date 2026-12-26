@@ -19,6 +19,20 @@ jobs:
         with:
           toolchain: stable-x86_64-pc-windows-gnu
 
+      - name: Check the crate version matches the tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME#v}"
+          tag_base="${tag%%-*}"
+          version=$(grep -m1 '^version' rust-version/Cargo.toml | cut -d'"' -f2)
+          echo "tag=$GITHUB_REF_NAME crate=$version"
+          if [ "$tag_base" != "$version" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match Cargo version $version"
+            exit 1
+          fi
+
       - name: Build release binary
         working-directory: rust-version
         run: cargo build --release
@@ -51,16 +65,26 @@ jobs:
             rust-version/README.md
             docs/RELEASE_READINESS.md
 
-      - name: Attach assets to the GitHub Release
+      - name: Create or update the GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          tag="${{ github.ref_name }}"
-          gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" \
-            --title "$tag" --notes "See CHANGELOG.md and docs/RELEASE_READINESS.md for supported configurations and known limitations."
+          tag="${GITHUB_REF_NAME}"
+          notes="docs/RELEASE_NOTES_${tag}.md"
+          [ -f "$notes" ] || notes="CHANGELOG.md"
+          prerelease=""
+          case "$tag" in *-*) prerelease="--prerelease" ;; esac
+
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+            gh release create "$tag" \
+              --title "NETworkManager $tag" \
+              --notes-file "$notes" \
+              $prerelease
+          fi
+
           gh release upload "$tag" \
             rust-version/target/release/NETworkManager-Pro.exe \
             rust-version/NETworkManager-Pro.exe.sha256 \

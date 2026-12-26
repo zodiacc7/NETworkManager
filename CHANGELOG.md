@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## v4.0.0-rc.1 — 2026-12-26
+
+First tagged pre-release: Windows x64 executable built from the tag by GitHub
+Actions, with the fixes below. No project licence has been chosen yet, so this
+build is for evaluation only. See `docs/RELEASE_NOTES_v4.0.0-rc.1.md`.
+
 ### Added
 - Committed the reviewed Python and Rust sources (source only; caches, scan
   output and the prebuilt executable are excluded).

@@ -51,11 +51,19 @@ Do not publish a production release until the unchecked items below are closed.
       and clean-machine startup on Windows 10 and 11.
 - [ ] Review dependency licences and choose a project licence
       (see `docs/DEPENDENCIES.md`); no distribution before that.
-- [ ] Decide and document the version number (`Cargo.toml` says 4.0.0,
-      `main.py` says 3.1.0) and keep them consistent.
+- [x] Version aligned to `4.0.0` across `Cargo.toml`, `app.manifest`
+      (`4.0.0.0`) and the HTTP API (`VERSION` in `main.py`).
 - [ ] Add release notes: supported Windows versions, known limitations
       (IPv4 only, Rust GUI event backlog, single static token), checksums, and
       upgrade instructions.
+
+### Pre-release v4.0.0-rc.1 (2026-12-26)
+
+A pre-release (`v4.0.0-rc.1`) was tagged from `main` after CI went green, and
+`build-windows.yml` builds and attaches the Windows executable with its SHA-256
+checksum. It is explicitly a testing build: the licence, clean-machine check and
+the blocking `fmt`/`clippy` gates are still open, so **no stable release** may be
+cut until they are closed.
 
 ### Suggested first-release procedure
 

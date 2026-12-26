@@ -7,8 +7,9 @@ Python) covered by tests; it does not mean "verified on every platform".
 - [x] Add both source implementations without generated binaries or secrets.
 - [x] Normalize documentation and add a dependency/licence review
       (`docs/DEPENDENCIES.md`).
-- [ ] Choose and record the project licence; align the version number across
-      `Cargo.toml`, `main.py` and release notes.
+- [x] Align the version number across `Cargo.toml`, `app.manifest` and
+      `main.py` (all `4.0.0`).
+- [ ] Choose and record the project licence.
 - [ ] Add reproducible build instructions verified on a clean Windows machine.
 
 ## Phase 2 — Correctness and safety

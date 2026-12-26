@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Threading.Channels;
 using NETworkManager.Models;
@@ -41,11 +42,10 @@ public sealed class ScanPipeline
         CancellationToken cancellationToken = default)
     {
         var totalRounds = options.Mode == ScanModeKind.Recurring ? options.MaxRounds : 1;
-        var portGate = new SemaphoreSlim(Math.Clamp(options.PortConcurrency, 1, 512));
         var proxyGate = new SemaphoreSlim(Math.Clamp(options.ProxyConcurrency, 1, 500));
 
         // Remembered protocol per endpoint: a SOCKS5 port that answered before is offered SOCKS5 first.
-        var preferred = new Dictionary<string, ProxyProtocol>(StringComparer.OrdinalIgnoreCase);
+        var preferred = new ConcurrentDictionary<string, ProxyProtocol>(StringComparer.OrdinalIgnoreCase);
 
         var checkedCount = 0;
         var openCount = 0;
@@ -60,10 +60,15 @@ public sealed class ScanPipeline
                 cancellationToken.ThrowIfCancellationRequested();
                 round++;
 
-                var channel = Channel.CreateUnbounded<PortCheck>(new UnboundedChannelOptions
+                // Bound the hand-off queue as well as both worker pools. Backpressure prevents a fast
+                // TCP stage from accumulating an unbounded number of proxy candidates in memory.
+                var channel = Channel.CreateBounded<PortCheck>(new BoundedChannelOptions(
+                    Math.Clamp(options.ProxyConcurrency, 1, 500) * 2)
                 {
+                    FullMode = BoundedChannelFullMode.Wait,
                     SingleReader = false,
-                    SingleWriter = false
+                    SingleWriter = false,
+                    AllowSynchronousContinuations = false
                 });
 
                 // ---- stage 2 (proxy verification), consuming what stage 1 finds
@@ -76,33 +81,24 @@ public sealed class ScanPipeline
                         {
                             await foreach (var probe in channel.Reader.ReadAllAsync(cancellationToken))
                             {
-                                await proxyGate.WaitAsync(cancellationToken);
-                                try
-                                {
-                                    var key = EndpointStats.Key(probe.Item.Host, probe.Item.Port);
-                                    preferred.TryGetValue(key, out var known);
-                                    var verdict = await ProxyValidator.CheckAllAsync(
-                                        probe.Item.Host, probe.Item.Port, options.Protocols,
-                                        TimeSpan.FromMilliseconds(options.ProxyTimeoutMs), probe.Banner,
-                                        probe.Item.Method, options.SkipSshBanner, known, cancellationToken);
+                                var key = EndpointStats.Key(probe.Item.Host, probe.Item.Port);
+                                preferred.TryGetValue(key, out var known);
+                                var verdict = await ProxyValidator.CheckAllAsync(
+                                    probe.Item.Host, probe.Item.Port, options.Protocols,
+                                    TimeSpan.FromMilliseconds(options.ProxyTimeoutMs), probe.Banner,
+                                    probe.Item.Method, options.SkipSshBanner, known, cancellationToken);
 
-                                    if (verdict is null)
-                                    {
-                                        if (probe.Status != "Open") continue;
-                                        preferred.Remove(key);
-                                        continue;
-                                    }
-
-                                    Interlocked.Increment(ref verified);
-                                    preferred[key] = ProxyValidator.ParseProtocol(verdict.Type);
-                                    await onProxy(new ProxyCheck(probe.Item,
-                                        new ProxyVerdictInfo(verdict.Type, verdict.ExitIp, verdict.AvgMs, verdict.Method, verdict.At),
-                                        probe.TcpMs));
-                                }
-                                finally
+                                if (verdict is null)
                                 {
-                                    proxyGate.Release();
+                                    if (probe.Status == "Open") preferred.TryRemove(key, out _);
+                                    continue;
                                 }
+
+                                Interlocked.Increment(ref verified);
+                                preferred[key] = ProxyValidator.ParseProtocol(verdict.Type);
+                                await onProxy(new ProxyCheck(probe.Item,
+                                    new ProxyVerdictInfo(verdict.Type, verdict.ExitIp, verdict.AvgMs, verdict.Method, verdict.At),
+                                    probe.TcpMs));
                             }
                         }
                         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -113,11 +109,15 @@ public sealed class ScanPipeline
                     .ToArray();
 
                 // ---- stage 1 (TCP reachability)
-                var probes = items.Select(async item =>
+                // A fixed-size producer pool processes the input list without creating one Task
+                // per endpoint. The bounded channel applies backpressure while proxy workers catch up.
+                try
                 {
-                    cancellationToken.ThrowIfCancellationRequested();
-                    await portGate.WaitAsync(cancellationToken);
-                    try
+                    await Parallel.ForEachAsync(items, new ParallelOptions
+                    {
+                        MaxDegreeOfParallelism = Math.Clamp(options.PortConcurrency, 1, 512),
+                        CancellationToken = cancellationToken
+                    }, async (item, token) =>
                     {
                         PortCheck result;
                         if (options.Mode == ScanModeKind.ProxyOnly)
@@ -127,7 +127,7 @@ public sealed class ScanPipeline
                         }
                         else
                         {
-                            result = await CheckPortAsync(item, options, cancellationToken);
+                            result = await CheckPortAsync(item, options, token);
                         }
 
                         Interlocked.Increment(ref checkedCount);
@@ -135,21 +135,20 @@ public sealed class ScanPipeline
                         await onPort(result);
 
                         if (options.Mode != ScanModeKind.PortOnly && result.Status == "Open")
-                            await channel.Writer.WriteAsync(result, cancellationToken);
-                    }
-                    catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-                    {
-                        // stop pressed
-                    }
-                    finally
-                    {
-                        portGate.Release();
-                    }
-                }).ToArray();
+                            await channel.Writer.WriteAsync(result, token);
+                    });
+                }
+                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+                {
+                    // Complete the queue below, then join the verifier workers before returning.
+                }
+                finally
+                {
+                    channel.Writer.TryComplete();
+                }
 
-                await Task.WhenAll(probes);
-                channel.Writer.TryComplete();
                 await Task.WhenAll(verifiers);
+                cancellationToken.ThrowIfCancellationRequested();
 
                 await PublishRound(onRound, new RoundInfo(round, totalRounds,
                     Volatile.Read(ref checkedCount), Volatile.Read(ref openCount), Volatile.Read(ref verified), 0), cancellationToken);
@@ -180,7 +179,6 @@ public sealed class ScanPipeline
         }
         finally
         {
-            portGate.Dispose();
             proxyGate.Dispose();
         }
     }

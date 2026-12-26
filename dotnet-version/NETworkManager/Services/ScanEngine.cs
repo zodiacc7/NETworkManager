@@ -1,11 +1,9 @@
-using System.Collections.Concurrent;
-using System.Net;
 using System.Net.Sockets;
 using NETworkManager.Models;
 
 namespace NETworkManager.Services;
 
-/// <summary>Bounded asynchronous TCP reachability scanner. Only scan systems you own or are authorized to assess.</summary>
+/// <summary>Bounded asynchronous TCP reachability scanner.</summary>
 public sealed class ScanEngine
 {
     public async Task RunAsync(IEnumerable<string> hosts, IEnumerable<int> ports, int concurrency,
@@ -15,15 +13,18 @@ public sealed class ScanEngine
                    from port in ports.Distinct()
                    select (host, port);
         using var gate = new SemaphoreSlim(Math.Clamp(concurrency, 1, 512));
-        var tasks = new List<Task>();
-        foreach (var item in work)
+        var tasks = work.Select(async item =>
         {
-            cancellationToken.ThrowIfCancellationRequested();
             await gate.WaitAsync(cancellationToken);
-            tasks.Add(CheckOne(item.host, item.port, timeoutMs, onResult, cancellationToken)
-                .ContinueWith(_ => gate.Release(), CancellationToken.None,
-                    TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default));
-        }
+            try
+            {
+                await CheckOne(item.host, item.port, timeoutMs, onResult, cancellationToken);
+            }
+            finally
+            {
+                gate.Release();
+            }
+        }).ToArray();
         await Task.WhenAll(tasks);
     }
 

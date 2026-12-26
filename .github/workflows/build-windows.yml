@@ -1,0 +1,68 @@
+name: Build Windows release
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust stable (GNU toolchain for windres manifest)
+        uses: actions-rust-lang/setup-rust-toolchain@v1
+        with:
+          toolchain: stable-x86_64-pc-windows-gnu
+
+      - name: Build release binary
+        working-directory: rust-version
+        run: cargo build --release
+
+      - name: Verify the binary exists
+        working-directory: rust-version
+        shell: pwsh
+        run: |
+          $exe = "target/release/NETworkManager-Pro.exe"
+          if (-not (Test-Path $exe)) { throw "Missing $exe" }
+          Get-Item $exe | Format-List Name, Length
+
+      - name: Compute SHA-256 checksum
+        working-directory: rust-version
+        shell: pwsh
+        run: |
+          $hash = (Get-FileHash target/release/NETworkManager-Pro.exe -Algorithm SHA256).Hash.ToLower()
+          "$hash  NETworkManager-Pro.exe" | Out-File -Encoding ascii NETworkManager-Pro.exe.sha256
+          Get-Content NETworkManager-Pro.exe.sha256
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: NETworkManager-Pro-Windows-x64
+          path: |
+            rust-version/target/release/NETworkManager-Pro.exe
+            rust-version/NETworkManager-Pro.exe.sha256
+            rust-version/methods_rust.cfg
+            rust-version/README-FA.md
+            rust-version/README.md
+            docs/RELEASE_READINESS.md
+
+      - name: Attach assets to the GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          tag="${{ github.ref_name }}"
+          gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" \
+            --title "$tag" --notes "See CHANGELOG.md and docs/RELEASE_READINESS.md for supported configurations and known limitations."
+          gh release upload "$tag" \
+            rust-version/target/release/NETworkManager-Pro.exe \
+            rust-version/NETworkManager-Pro.exe.sha256 \
+            rust-version/methods_rust.cfg \
+            --clobber

@@ -4,6 +4,11 @@ dist/
 build/
 out/
 release/
+*.exe
+*.dll
+*.pdb
+*.o
+*.sha256
 
 # Python
 __pycache__/
@@ -13,9 +18,15 @@ __pycache__/
 venv/
 env/
 *.egg-info/
+pip-wheel-metadata/
 
 # Rust
 **/target/
+
+# Scan output (streamed results, never committed)
+python-version/output/
+rust-version/output/
+**/output/
 
 # IDE and OS
 .vscode/

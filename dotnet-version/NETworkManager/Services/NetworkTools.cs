@@ -185,7 +185,7 @@ public static class NetworkTools
                 .Select(g => g.Address.ToString())
                 .Where(g => !string.IsNullOrEmpty(g))
                 .ToArray();
-            var dns = properties.DnsAddresses.Select(s => s.Address.ToString()).ToArray();
+            var dns = properties.DnsAddresses.Select(d => d.ToString()).ToArray();
             var mac = nic.GetPhysicalAddress().ToString();
 
             log.Report($"{nic.Name}  [{nic.OperationalStatus}]  {nic.NetworkInterfaceType}");

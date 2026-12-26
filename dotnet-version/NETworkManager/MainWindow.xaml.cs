@@ -1077,7 +1077,7 @@ public partial class MainWindow : Window
 
     private int SelectedInterval() => (MonitorIntervalBox.SelectedItem as ComboBoxItem)?.Tag is int seconds ? seconds : _settings.MonitorIntervalSeconds;
 
-    private async void Monitor_Tick(object sender, EventArgs e)
+    private async void Monitor_Tick(object? sender, EventArgs e)
     {
         if (_watchBusy) return;
         _watchBusy = true;

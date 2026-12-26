@@ -21,24 +21,38 @@ Both are published as single-file Release builds. Download the matching artifact
 
 ## Visual design
 
-- **One theme, no default WPF chrome.** Everything visual lives in
-  `NETworkManager/Themes/Dark.xaml` (`Bg #0B1020`, panels `#111A2D`, accent `#55A6FF`,
-  mint for open ports). Buttons, text boxes, combo boxes, scroll bars, the data grid,
-  progress bars and tooltips are all re-templated, so no light Windows control can leak
-  into the layout.
+- **Two palettes, seven accents, switchable at runtime.** Colours live in
+  `NETworkManager/Themes/Palette.Dark.xaml` and `Themes/Palette.Light.xaml`; every control
+  style in `Themes/Controls.xaml` reaches them through `DynamicResource`. `ThemeManager`
+  swaps the merged palette and merges an accent override (blue, sky, mint, amber, violet,
+  rose, slate) right after it, so already-painted windows recolour immediately — no restart
+  and no window recreation.
+- **No default WPF chrome.** Buttons, text boxes, combo boxes, scroll bars, the data grid,
+  progress bars, tooltips, chips and the console box are re-templated, so no light Windows
+  control leaks into the layout in either theme.
+- **Title bar follows the theme.** The DWM immersive-dark attribute plus the Windows 11
+  caption/border/text colours are re-applied whenever the theme changes.
 - **Embedded app icon.** `Assets/app.ico` (16–256 px) is used for the executable, the
   taskbar and the window title bar.
-- **Dense, purposeful dashboard.** Four metric cards, an inline notice bar instead of
-  modal message boxes, a progress bar and empty-state panel for the results grid.
-- **RTL-safe layout.** Persian mode mirrors the window but keeps hosts, ports, latencies
-  and timestamps left-to-right, so IPs and numbers are never re-ordered. Status and
-  service names are translated for display while the CSV export stays machine readable.
 - **DPI aware.** `app.manifest` opts into PerMonitorV2 (and long paths), so the window is
   not bitmap-stretched at 150 %/200 % scaling or on mixed-DPI multi-monitor setups.
-- **Dark title bar.** The DWM immersive-dark attribute (and Windows 11 caption colours)
-  are applied at startup so the caption matches the theme.
+- **RTL-safe layout.** Persian mode mirrors the window but keeps hosts, ports, latencies and
+  timestamps left-to-right, so IPs and numbers are never re-ordered. Status and service names
+  are translated for display while the CSV export and the archive stay machine readable.
+  Counts use Persian digits; stored data stays invariant.
 
-Keyboard: `Ctrl+Enter` starts a scan, `Esc` stops a running scan.
+## Workspace sections
+
+| Section | What it does |
+| --- | --- |
+| **Proxy Scanner** | Bounded TCP reachability scan of hosts × ports, live rows, metric cards, progress, CSV export. |
+| **Live Monitor** | Re-runs the selected host/port set on an interval and logs every open→closed / closed→open transition with latency. |
+| **Scan History** | Finished scans archived as JSON under `%APPDATA%\NETworkManager\history`; load back into the scanner, delete, clear (two-step confirm), open folder. |
+| **Network Tools** | Ping, traceroute (TTL walk), DNS/A/AAAA + PTR lookup, local adapter inventory and Wake-on-LAN, streamed into a themed console. BCL only — no elevation, no external processes. |
+| **Settings** | Language, theme, accent colour, scanner defaults (hosts, ports, timeout, concurrency), archive options and monitor interval; written to `%APPDATA%\NETworkManager\settings.json`. |
+
+Keyboard: `Ctrl+Enter` starts the action of the visible section (scan / watch / run tool),
+`Esc` stops it — and closes an inline notice if nothing is running.
 
 ## Build locally (Windows)
 

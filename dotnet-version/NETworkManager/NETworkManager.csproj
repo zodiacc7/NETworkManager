@@ -14,7 +14,7 @@
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     <AssemblyTitle>NETworkManager</AssemblyTitle>
     <Product>NETworkManager</Product>
-    <Description>Authorized TCP reachability and proxy scanner for Windows.</Description>
+    <Description>Authorized proxy scanning, endpoint monitoring and network diagnostics for Windows.</Description>
     <NeutralLanguage>en-US</NeutralLanguage>
   </PropertyGroup>
 

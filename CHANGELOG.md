@@ -2,14 +2,24 @@
 
 ## Unreleased
 
+### Added (.NET/WPF edition)
+- Runtime appearance switching: `Themes/Palette.Dark.xaml` and `Themes/Palette.Light.xaml`
+  plus seven accent colours, applied by `ThemeManager` through merged `DynamicResource`
+  dictionaries; the DWM title bar recolours with them and the choice is persisted.
+- The four workspace sections that were placeholders are now real: **Live Monitor**
+  (scheduled re-scan with an up/down change log), **Scan History** (JSON archive with
+  load / delete / clear / open folder), **Network Tools** (ping, traceroute, DNS lookup,
+  adapter inventory, Wake-on-LAN) and **Settings** (language, theme, accent, scanner
+  defaults, archive and interval options stored in `%APPDATA%\NETworkManager`).
+- Preferences are loaded at start and saved on change (`Services/AppSettings.cs`).
+
 ### Fixed (.NET/WPF edition)
-- Added `Themes/Dark.xaml`: every control (buttons, inputs, combo boxes, scroll bars,
-  data grid, progress bar, tooltip) is re-templated, so the light default WPF chrome no
-  longer breaks the dark dashboard.
+- Every control (buttons, inputs, combo boxes, scroll bars, data grid, progress bar,
+  tooltip) is re-templated, so the light default WPF chrome no longer breaks the layout.
 - Added an embedded application icon (`Assets/app.ico`, 16–256 px) for the executable,
   taskbar and title bar.
 - Enabled PerMonitorV2 DPI awareness and long-path awareness in `app.manifest`, and made
-  the title bar follow the dark theme through the DWM attributes.
+  the title bar follow the active theme through the DWM attributes.
 - Replaced modal message boxes with an inline notice bar (validation, stop, completion,
   export feedback) and localized every string, including dialog filters and the results
   counter.
@@ -17,7 +27,10 @@
   progress bar tracks `checked / total`; counters reset per scan and on language switch.
 - Results grid: status badges are colour-coded (open/timeout/error), Latin cells stay
   LTR in Persian mode, and the empty state explains what to do next.
-- `Ctrl+Enter` starts a scan, `Esc` stops it; inputs are disabled while a scan runs.
+- `Ctrl+Enter` starts the action of the visible section (scan / watch / run tool) and `Esc`
+  stops it; inputs are disabled while an operation runs.
+- All five navigation entries are clickable and drive the visible section; previously four
+  of them were inert placeholders labelled "available in a later alpha".
 
 ## v4.0.0-rc.1 — 2026-12-26
 

@@ -1,11 +1,13 @@
 name: .NET Windows CI
 on:
   push:
-    branches: [main, "feature/dotnet-wpf-v1"]
+    # Any branch, as long as it touches the .NET sources: the WPF UI is under active
+    # development on feature branches and must be verified before it reaches main.
+    branches: ["**"]
     paths: ["dotnet-version/**", ".github/workflows/dotnet-ci.yml"]
   pull_request:
-    branches: [main]
     paths: ["dotnet-version/**", ".github/workflows/dotnet-ci.yml"]
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:

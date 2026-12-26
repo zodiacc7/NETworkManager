@@ -10,5 +10,16 @@
     <RootNamespace>NETworkManager</RootNamespace>
     <Version>1.0.0-alpha.1</Version>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- Explorer/taskbar icon for the produced executable. -->
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+    <AssemblyTitle>NETworkManager</AssemblyTitle>
+    <Product>NETworkManager</Product>
+    <Description>Authorized TCP reachability and proxy scanner for Windows.</Description>
+    <NeutralLanguage>en-US</NeutralLanguage>
   </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Embedded so MainWindow can show the same icon in its title bar. -->
+    <Resource Include="Assets\app.ico" />
+  </ItemGroup>
 </Project>

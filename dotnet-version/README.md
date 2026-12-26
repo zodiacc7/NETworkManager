@@ -19,6 +19,27 @@ GitHub Actions builds two separate packages:
 
 Both are published as single-file Release builds. Download the matching artifact from the successful [.NET Windows CI workflow run](https://github.com/zodiacc7/NETworkManager/actions/workflows/dotnet-ci.yml).
 
+## Visual design
+
+- **One theme, no default WPF chrome.** Everything visual lives in
+  `NETworkManager/Themes/Dark.xaml` (`Bg #0B1020`, panels `#111A2D`, accent `#55A6FF`,
+  mint for open ports). Buttons, text boxes, combo boxes, scroll bars, the data grid,
+  progress bars and tooltips are all re-templated, so no light Windows control can leak
+  into the layout.
+- **Embedded app icon.** `Assets/app.ico` (16–256 px) is used for the executable, the
+  taskbar and the window title bar.
+- **Dense, purposeful dashboard.** Four metric cards, an inline notice bar instead of
+  modal message boxes, a progress bar and empty-state panel for the results grid.
+- **RTL-safe layout.** Persian mode mirrors the window but keeps hosts, ports, latencies
+  and timestamps left-to-right, so IPs and numbers are never re-ordered. Status and
+  service names are translated for display while the CSV export stays machine readable.
+- **DPI aware.** `app.manifest` opts into PerMonitorV2 (and long paths), so the window is
+  not bitmap-stretched at 150 %/200 % scaling or on mixed-DPI multi-monitor setups.
+- **Dark title bar.** The DWM immersive-dark attribute (and Windows 11 caption colours)
+  are applied at startup so the caption matches the theme.
+
+Keyboard: `Ctrl+Enter` starts a scan, `Esc` stops a running scan.
+
 ## Build locally (Windows)
 
 - Smaller package: `dotnet publish dotnet-version/NETworkManager/NETworkManager.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -o artifacts/framework-dependent`

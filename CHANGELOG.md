@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+### Fixed (.NET/WPF edition)
+- Added `Themes/Dark.xaml`: every control (buttons, inputs, combo boxes, scroll bars,
+  data grid, progress bar, tooltip) is re-templated, so the light default WPF chrome no
+  longer breaks the dark dashboard.
+- Added an embedded application icon (`Assets/app.ico`, 16–256 px) for the executable,
+  taskbar and title bar.
+- Enabled PerMonitorV2 DPI awareness and long-path awareness in `app.manifest`, and made
+  the title bar follow the dark theme through the DWM attributes.
+- Replaced modal message boxes with an inline notice bar (validation, stop, completion,
+  export feedback) and localized every string, including dialog filters and the results
+  counter.
+- Elapsed time now updates from a timer instead of only when a result arrives; the
+  progress bar tracks `checked / total`; counters reset per scan and on language switch.
+- Results grid: status badges are colour-coded (open/timeout/error), Latin cells stay
+  LTR in Persian mode, and the empty state explains what to do next.
+- `Ctrl+Enter` starts a scan, `Esc` stops it; inputs are disabled while a scan runs.
+
 ## v4.0.0-rc.1 — 2026-12-26
 
 First tagged pre-release: Windows x64 executable built from the tag by GitHub

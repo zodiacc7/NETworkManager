@@ -112,7 +112,7 @@ public static class CrashLog
                 Directory.CreateDirectory(Path.GetDirectoryName(candidate)!);
                 return candidate;
             }
-            catch { try the next location }
+            catch { /* that location is not writable, try the next one */ }
         }
         return Path.Combine(Path.GetTempPath(), "NETworkManager-startup.log");
     }

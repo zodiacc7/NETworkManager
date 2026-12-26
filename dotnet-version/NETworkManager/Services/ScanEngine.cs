@@ -9,23 +9,23 @@ public sealed class ScanEngine
     public async Task RunAsync(IEnumerable<string> hosts, IEnumerable<int> ports, int concurrency,
         int timeoutMs, Func<ScanResult, Task> onResult, CancellationToken cancellationToken)
     {
-        var work = from host in hosts.Distinct(StringComparer.OrdinalIgnoreCase)
-                   from port in ports.Distinct()
-                   select (host, port);
-        using var gate = new SemaphoreSlim(Math.Clamp(concurrency, 1, 512));
-        var tasks = work.Select(async item =>
+        var uniqueHosts = hosts.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        var uniquePorts = ports.Distinct().ToArray();
+
+        // Bound both active connections and scheduled work. A semaphore around one Task per
+        // endpoint still allocates an unbounded task array for large host × port combinations.
+        await Parallel.ForEachAsync(uniqueHosts, new ParallelOptions
         {
-            await gate.WaitAsync(cancellationToken);
-            try
+            MaxDegreeOfParallelism = Math.Clamp(concurrency, 1, 512),
+            CancellationToken = cancellationToken
+        }, async (host, token) =>
+        {
+            foreach (var port in uniquePorts)
             {
-                await CheckOne(item.host, item.port, timeoutMs, onResult, cancellationToken);
+                token.ThrowIfCancellationRequested();
+                await CheckOne(host, port, timeoutMs, onResult, token);
             }
-            finally
-            {
-                gate.Release();
-            }
-        }).ToArray();
-        await Task.WhenAll(tasks);
+        });
     }
 
     private static async Task CheckOne(string host, int port, int timeoutMs,

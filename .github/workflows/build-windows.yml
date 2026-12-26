@@ -101,5 +101,5 @@ jobs:
             rust-version/target/release/NETworkManager-Pro.exe \
             rust-version/NETworkManager-Pro.exe.sha256 \
             rust-version/methods_rust.cfg \
-            NETworkManager-Python-4.1.0.zip \\
+            NETworkManager-Python-4.1.0.zip \
             --clobber

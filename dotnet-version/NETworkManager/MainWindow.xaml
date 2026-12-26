@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="NETworkManager"
         Icon="Assets/app.ico"
-        Width="1280" Height="860" MinWidth="1040" MinHeight="660"
+        Width="1360" Height="900" MinWidth="1080" MinHeight="700"
         WindowStartupLocation="CenterScreen"
         Background="{DynamicResource BgBrush}"
         Foreground="{DynamicResource TextBrush}"
@@ -16,7 +16,7 @@
 
   <Grid Margin="20">
     <Grid.ColumnDefinitions>
-      <ColumnDefinition Width="236" />
+      <ColumnDefinition Width="220" />
       <ColumnDefinition Width="20" />
       <ColumnDefinition Width="*" />
     </Grid.ColumnDefinitions>
@@ -160,19 +160,18 @@
           <Grid Grid.Row="0" Margin="0,0,0,16">
             <Grid.ColumnDefinitions>
               <ColumnDefinition Width="*" />
-              <ColumnDefinition Width="10" />
+              <ColumnDefinition Width="12" />
               <ColumnDefinition Width="*" />
-              <ColumnDefinition Width="10" />
-              <ColumnDefinition Width="*" />
-              <ColumnDefinition Width="10" />
-              <ColumnDefinition Width="*" />
-              <ColumnDefinition Width="10" />
-              <ColumnDefinition Width="*" />
-              <ColumnDefinition Width="10" />
+              <ColumnDefinition Width="12" />
               <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+              <RowDefinition Height="Auto" />
+              <RowDefinition Height="10" />
+              <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
 
-            <Border Grid.Column="0" Style="{StaticResource Card}" Padding="14">
+            <Border Grid.Row="0" Grid.Column="0" Style="{StaticResource Card}" Padding="12">
               <StackPanel>
                 <TextBlock x:Name="MetricTargetsLabel" Text="TARGETS" Style="{StaticResource FieldLabel}" Margin="0" />
                 <TextBlock x:Name="MetricTargets" Text="0" Style="{StaticResource MetricValue}" />
@@ -180,7 +179,7 @@
               </StackPanel>
             </Border>
 
-            <Border Grid.Column="2" Style="{StaticResource Card}" Padding="14">
+            <Border Grid.Row="0" Grid.Column="2" Style="{StaticResource Card}" Padding="12">
               <StackPanel>
                 <TextBlock x:Name="MetricCheckedLabel" Text="CHECKED" Style="{StaticResource FieldLabel}" Margin="0" />
                 <TextBlock x:Name="MetricChecked" Text="0" Style="{StaticResource MetricValue}" />
@@ -188,7 +187,7 @@
               </StackPanel>
             </Border>
 
-            <Border Grid.Column="4" Style="{StaticResource Card}" Padding="14">
+            <Border Grid.Row="0" Grid.Column="4" Style="{StaticResource Card}" Padding="12">
               <StackPanel>
                 <TextBlock x:Name="MetricOpenLabel" Text="OPEN PORTS" Style="{StaticResource FieldLabel}" Margin="0" />
                 <TextBlock x:Name="MetricOpen" Text="0" Style="{StaticResource MetricValue}"
@@ -197,7 +196,7 @@
               </StackPanel>
             </Border>
 
-            <Border Grid.Column="6" Style="{StaticResource Card}" Padding="14">
+            <Border Grid.Row="2" Grid.Column="0" Style="{StaticResource Card}" Padding="12">
               <StackPanel>
                 <TextBlock x:Name="MetricVerifiedLabel" Text="VERIFIED PROXIES" Style="{StaticResource FieldLabel}" Margin="0" />
                 <TextBlock x:Name="MetricVerified" Text="0" Style="{StaticResource MetricValue}"
@@ -206,7 +205,7 @@
               </StackPanel>
             </Border>
 
-            <Border Grid.Column="8" Style="{StaticResource Card}" Padding="14">
+            <Border Grid.Row="2" Grid.Column="2" Style="{StaticResource Card}" Padding="12">
               <StackPanel>
                 <TextBlock x:Name="MetricStabilityLabel" Text="STABILITY" Style="{StaticResource FieldLabel}" Margin="0" />
                 <TextBlock x:Name="MetricStability" Text="—" Style="{StaticResource MetricValue}"
@@ -215,7 +214,7 @@
               </StackPanel>
             </Border>
 
-            <Border Grid.Column="10" Style="{StaticResource Card}" Padding="14">
+            <Border Grid.Row="2" Grid.Column="4" Style="{StaticResource Card}" Padding="12">
               <StackPanel>
                 <TextBlock x:Name="MetricElapsedLabel" Text="ELAPSED" Style="{StaticResource FieldLabel}" Margin="0" />
                 <TextBlock x:Name="MetricElapsed" Text="00:00" Style="{StaticResource MetricValue}" />
@@ -227,9 +226,9 @@
           <!-- Plan + queue + options on the left, results on the right -->
           <Grid Grid.Row="1">
             <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="404" />
-              <ColumnDefinition Width="16" />
-              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="38*" MinWidth="360" />
+              <ColumnDefinition Width="6" />
+              <ColumnDefinition Width="62*" MinWidth="400" />
             </Grid.ColumnDefinitions>
 
             <ScrollViewer Grid.Column="0" VerticalScrollBarVisibility="Auto" Padding="0,0,4,0">
@@ -405,6 +404,10 @@
               </StackPanel>
             </ScrollViewer>
 
+            <GridSplitter Grid.Column="1" Width="6" HorizontalAlignment="Center"
+                          VerticalAlignment="Stretch" Background="{DynamicResource StrokeBrush}"
+                          ShowsPreview="True" ResizeBehavior="PreviousAndNext" />
+
             <!-- results -->
             <Border Grid.Column="2" Style="{StaticResource Card}" Padding="0" Margin="0,0,0,2">
               <DockPanel>
@@ -442,7 +445,7 @@
                     <Button x:Name="StopButton" Content="■  Stop" Click="Stop_Click"
                             Style="{StaticResource GhostButton}" IsEnabled="False" />
                   </StackPanel>
-                  <StackPanel Grid.Column="2" Orientation="Horizontal">
+                  <WrapPanel Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center">
                     <Button x:Name="ExportCsvButton" Content="CSV" Click="ExportCsv_Click"
                             Style="{StaticResource GhostButton}" MinWidth="0" Padding="12,0" />
                     <Border Width="6" />
@@ -460,7 +463,7 @@
                     <Border Width="6" />
                     <Button x:Name="LogToggleButton" Content="Log" Click="LogToggle_Click"
                             Style="{StaticResource GhostButton}" MinWidth="0" Padding="12,0" />
-                  </StackPanel>
+                  </WrapPanel>
                 </Grid>
 
                 <StackPanel DockPanel.Dock="Top" Margin="18,0,18,10">

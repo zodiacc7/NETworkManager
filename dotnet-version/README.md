@@ -77,7 +77,8 @@ Keyboard: `Ctrl+Enter` starts the action of the visible section (scan / watch / 
 | per-target rules queue | `RulesGrid` + `TargetRule` / `RuleRow`, expanded by `MethodStore.Expand` |
 | scan modes and the recurring countdown | `ScanModeKind` + `ScanPipeline.RunAsync`, published through `RoundInfo` |
 | stability / flap tracking | `Services/EndpointStats.cs` (uptime %, flaps, `up/total` checks) |
-| `open_ports.txt`, `results.csv`, `verified_proxies.txt/.csv`, timestamped JSON | `Services/ExportService.cs` (same names, in `%APPDATA%\NETworkManager\output`) |
+| `open_ports.txt`, `results.csv`, `verified_proxies.txt/.csv`, timestamped JSON | `Services/ExportService.cs` (same names, in `%APPDATA%\NETworkManager\output`, rewritten after every round) |
+| copy buttons `type://ip:port` and raw `ip:port` | the two clipboard buttons on the export bar |
 | `MAX_RULES`, `MAX_PORT_SPEC`, `MAX_TARGET_TEXT`, `MAX_UI_TABLE_ROWS`, `MAX_RECURRING_TRACKED` | `Services/Limits.cs` |
 
 Everything runs on the base class library only — no new NuGet packages, no elevation, and no

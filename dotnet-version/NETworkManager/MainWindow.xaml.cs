@@ -194,7 +194,9 @@ public partial class MainWindow : Window
     private readonly EndpointStats _stats = new();
     private readonly StringBuilder _logBuilder = new();
 
-    private int _verified, _round, _totalRounds, _nextIn, _droppedPorts, _droppedProxies;
+    private int _verified, _round, _totalRounds, _nextIn, _droppedPorts, _droppedProxies, _lastAutoExportRound;
+    private PipelineOptions? _activeOptions;
+    private DateTime _startedAt;
     private double _ramMb;
     private bool _showProxies;
 
@@ -277,6 +279,9 @@ public partial class MainWindow : Window
         }
 
         var options = NewPipelineOptions();
+        _activeOptions = options;
+        _lastAutoExportRound = 0;
+        _startedAt = DateTime.Now;
         HideNotice();
         ResetRunState(work);
 
@@ -287,7 +292,7 @@ public partial class MainWindow : Window
         LogLine(T($"شروع اسکن: {work.Count} بررسی، حالت {T(ModeName(options.Mode), options.Mode.ToString())}",
                   $"Scan started: {work.Count} checks, mode {options.Mode}"));
 
-        var startedAt = DateTime.Now;
+        var startedAt = _startedAt;
         ScanSummary summary;
         try
         {
@@ -324,7 +329,7 @@ public partial class MainWindow : Window
 
         var files = new List<string>();
         if (WriteFilesCheck.IsChecked == true)
-            files = ExportService.WriteRun(RunInfo(startedAt, options, summary), _allResults, _allProxies);
+            files = ExportService.WriteRun(RunInfo(startedAt, options, summary), _allResults.ToList(), _allProxies.ToList());
 
         ArchiveScan(startedAt, summary, options);
         RefreshMetrics();
@@ -501,6 +506,21 @@ public partial class MainWindow : Window
         EngineRam.Text = $"mem {_ramMb:0} MB";
         if (info.SecondsToNext > 0)
             ProgressLabel.Text = T($"دور بعد از {info.SecondsToNext} ثانیه…", $"next round in {info.SecondsToNext} s…");
+
+        // Auto-save per round, the way the Python action bar advertises ("auto-saved to disk"),
+        // so a recurring run that is stopped mid-way still leaves complete files behind.
+        if (WriteFilesCheck.IsChecked == true && info.SecondsToNext == 0 && info.Round > _lastAutoExportRound)
+        {
+            _lastAutoExportRound = info.Round;
+            var plan = _activeOptions;
+            if (plan is not null)
+            {
+                var snapshot = new ScanSummary(info.Round, info.PortsChecked, info.OpenCount, info.Verified, _elapsed);
+                var results = _allResults.ToList();
+                var proxies = _allProxies.ToList();
+                _ = Task.Run(() => ExportService.WriteRun(RunInfo(_startedAt, plan, snapshot), results, proxies));
+            }
+        }
     }
 
     private void Stop_Click(object sender, RoutedEventArgs e)
@@ -2063,6 +2083,7 @@ public partial class MainWindow : Window
         _clearArmTimer.Stop();
         _scanCts?.Cancel();
         _toolCts?.Cancel();
+        _activeOptions = null;
         CommitDefaults();
         _settings.Save();
         base.OnClosing(e);

@@ -22,9 +22,11 @@
   SOCKS4a), separate port/proxy timeouts and concurrency, `skip SSH banner ports`, banner capture
   and a stability/flap index per endpoint (`Services/EndpointStats.cs`).
 - Exports: `open_ports.txt`, `results.csv`, `verified_proxies.txt`, `verified_proxies.csv` and a
-  timestamped `run-*.json` written to `%APPDATA%\NETworkManager\output` after each run, plus
-  Save-As CSV / proxy-list buttons, clipboard copy of the proxy list and an "open output folder"
-  shortcut. The verified proxies also live in their own tab next to the endpoint grid.
+  timestamped `run-*.json`, written to `%APPDATA%\NETworkManager\output` **after every round** of a
+  recurring run (so a stopped scan still leaves complete files) and again at the end, plus Save-As
+  CSV / proxy-list buttons, clipboard copy in both Python formats (`type://ip:port` and raw
+  `ip:port`) and an "open output folder" shortcut. Verified proxies get their own tab next to the
+  endpoint grid, with exit IP, average latency, stability, `up/total` checks and the method name.
 - Scanner page rebuilt around six metric cards (targets, checked, open ports, verified proxies,
   stability, elapsed), a collapsible event log, tabbed result grids and a rounded multi-line
   target box; `Services/Limits.cs` mirrors the Python ceilings for rules, port specs, target text

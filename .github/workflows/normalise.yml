@@ -1,6 +1,9 @@
 name: Normalise Rust formatting (one-off)
 
 on:
+  push:
+    paths:
+      - ".normalise-trigger"
   workflow_dispatch:
     inputs:
       branch:

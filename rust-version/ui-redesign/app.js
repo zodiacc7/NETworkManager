@@ -48,8 +48,9 @@
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     let node;
     while ((node = walker.nextNode())) {
-      const raw = node.nodeValue, key = raw.trim();
-      if (translations[key]) node.nodeValue = raw.replace(key, translations[key]);
+      if (!originalText.has(node)) originalText.set(node, node.nodeValue);
+      const raw = originalText.get(node), key = raw.trim();
+      node.nodeValue = translations[key] ? raw.replace(key, translations[key]) : raw;
     }
     document.documentElement.lang = language;
     document.documentElement.dir = language === "fa" ? "rtl" : "ltr";

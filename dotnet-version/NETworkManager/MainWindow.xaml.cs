@@ -348,7 +348,7 @@ public partial class MainWindow : Window
     private List<WorkItem> BuildWorkItems()
     {
         var work = new List<WorkItem>();
-        var ports = PortSpec.Parse(PortsBox.Text);
+        var ports = PortSpec.Parse(PortsBox.Text).ToArray();
         var method = SelectedMethod();
         var methodName = method?.NameEn is { Length: > 0 } en ? en : (method?.Name ?? "Direct");
 
@@ -429,7 +429,7 @@ public partial class MainWindow : Window
         if (check.Status != "Open") return;
         _open++;
 
-        if (!_showProxies) Results.Items.Refresh();
+        if (!_showProxies) ResultsGrid.Items.Refresh();
         LogLine(T($"{check.Item.Host}:{check.Item.Port} باز — {check.TcpMs:0.0} ms" +
                   (check.Banner.Length > 0 ? $"  [{Trim(check.Banner, 40)}]" : ""),
                   $"{check.Item.Host}:{check.Item.Port} open — {check.TcpMs:0.0} ms" +
@@ -455,7 +455,7 @@ public partial class MainWindow : Window
             var hit = Results[i];
             if (hit.Host != check.Item.Host || hit.Port != check.Item.Port) continue;
             Results[i] = hit with { Exit = verdict.ExitIp };
-            if (!_showProxies) Results.Items.Refresh();
+            if (!_showProxies) ResultsGrid.Items.Refresh();
             break;
         }
 

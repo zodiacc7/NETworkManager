@@ -159,25 +159,25 @@ public static class TargetSpec
 
         var left = parts[0].Trim();
         var right = parts[1].Trim();
-        if (!IPAddress.TryParse(left, out var first) || first.AddressFamily != System.Net.Sockets.AddressFamily.InterNetwork)
+        if (!IPAddress.TryParse(left, out IPAddress? first) || first is null ||
+            first.AddressFamily != System.Net.Sockets.AddressFamily.InterNetwork)
             return false;
 
-        IPAddress last;
+        // "10.0.0.5-9" carries only the last octet on the right; "10.0.0.5-10.0.0.20" does not.
+        string? rebuilt = null;
         if (!right.Contains('.'))
         {
             if (!byte.TryParse(right, NumberStyles.None, CultureInfo.InvariantCulture, out var lastOctet)) return false;
             var octets = left.Split('.');
             if (octets.Length != 4) return false;
-            if (!IPAddress.TryParse($"{octets[0]}.{octets[1]}.{octets[2]}.{lastOctet}", out last!)) return false;
-        }
-        else if (!IPAddress.TryParse(right, out last) || last!.AddressFamily != System.Net.Sockets.AddressFamily.InterNetwork)
-        {
-            return false;
+            rebuilt = octets[0] + "." + octets[1] + "." + octets[2] + "." + lastOctet;
         }
 
-        if (ToUInt32(first) > ToUInt32(last)) (first, last) = (last, first);
-        start = first;
-        end = last;
+        if (!IPAddress.TryParse(rebuilt ?? right, out IPAddress? second) || second is null ||
+            second.AddressFamily != System.Net.Sockets.AddressFamily.InterNetwork)
+            return false;
+
+        (start, end) = ToUInt32(first) <= ToUInt32(second) ? (first, second) : (second, first);
         return true;
     }
 

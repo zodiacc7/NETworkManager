@@ -1,0 +1,38 @@
+name: .NET Windows CI
+on:
+  push:
+    branches: [main, "feature/dotnet-wpf-v1"]
+    paths: ["dotnet-version/**", ".github/workflows/dotnet-ci.yml"]
+  pull_request:
+    branches: [main]
+    paths: ["dotnet-version/**", ".github/workflows/dotnet-ci.yml"]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Restore
+        run: dotnet restore dotnet-version/NETworkManager/NETworkManager.csproj
+      - name: Build
+        run: dotnet build dotnet-version/NETworkManager/NETworkManager.csproj -c Release --no-restore
+      - name: Publish lightweight framework-dependent Windows x64
+        run: dotnet publish dotnet-version/NETworkManager/NETworkManager.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -o artifacts/NETworkManager-dotnet-framework-dependent-win-x64
+      - name: Publish standalone self-contained Windows x64
+        run: dotnet publish dotnet-version/NETworkManager/NETworkManager.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o artifacts/NETworkManager-dotnet-self-contained-win-x64
+      - name: Upload lightweight package
+        uses: actions/upload-artifact@v4
+        with:
+          name: NETworkManager-dotnet-framework-dependent-win-x64
+          path: artifacts/NETworkManager-dotnet-framework-dependent-win-x64/
+          if-no-files-found: error
+      - name: Upload standalone package
+        uses: actions/upload-artifact@v4
+        with:
+          name: NETworkManager-dotnet-self-contained-win-x64
+          path: artifacts/NETworkManager-dotnet-self-contained-win-x64/
+          if-no-files-found: error

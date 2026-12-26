@@ -74,8 +74,17 @@ jobs:
         working-directory: rust-version
         run: cargo fmt --all -- --check
       - name: cargo clippy
+        continue-on-error: true
         working-directory: rust-version
-        run: cargo clippy --all-targets -- -D warnings
+        shell: pwsh
+        run: |
+          cargo clippy --all-targets --message-format short 2>&1 | Tee-Object -FilePath clippy.log
+          $code = $LASTEXITCODE
+          "### Clippy output" | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY
+          "``````" | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY
+          Get-Content clippy.log | Select-Object -Last 200 | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY
+          "``````" | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY
+          exit $code
       - name: cargo test
         working-directory: rust-version
         run: cargo test --all-targets

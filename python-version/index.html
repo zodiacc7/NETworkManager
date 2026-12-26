@@ -1,0 +1,2371 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NETworkManager Pro — Port Scanner & Recurring Proxy Monitor</title>
+  <style>
+    :root {
+      --bg-main: #0b0f17;
+      --bg-panel: #111827;
+      --bg-card: #182234;
+      --bg-input: #0d1421;
+      --bg-hover: #1e293b;
+      --border: #26334d;
+      --border-light: #334155;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --accent-soft: rgba(59, 130, 246, 0.14);
+      --success: #10b981;
+      --success-soft: rgba(16, 185, 129, 0.14);
+      --warning: #f59e0b;
+      --warning-soft: rgba(245, 158, 11, 0.16);
+      --danger: #ef4444;
+      --danger-soft: rgba(239, 68, 68, 0.16);
+      --purple: #8b5cf6;
+      --purple-soft: rgba(139, 92, 246, 0.15);
+      --radius: 10px;
+      --font-sans: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
+      --font-mono: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: var(--bg-main);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.5;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* TOP HEADER */
+    .topbar {
+      background: linear-gradient(90deg, #0f172a 0%, #131d33 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, var(--accent), var(--purple));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      box-shadow: 0 4px 14px rgba(59, 130, 246, 0.35);
+    }
+
+    .brand-title h1 {
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.2px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .brand-badge {
+      font-size: 11px;
+      background: var(--accent-soft);
+      color: #60a5fa;
+      border: 1px solid rgba(59, 130, 246, 0.35);
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .status-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .lang-switch {
+      display: inline-flex;
+      background: var(--bg-input);
+      border: 1px solid var(--border-light);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .lang-btn {
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      background: transparent;
+      color: var(--text-muted);
+      border: none;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .lang-btn.active {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--text-muted);
+    }
+
+    .dot.online {
+      background: var(--success);
+      box-shadow: 0 0 8px var(--success);
+    }
+
+    .dot.offline {
+      background: var(--danger);
+      box-shadow: 0 0 8px var(--danger);
+    }
+
+    .dot.scanning {
+      background: var(--warning);
+      box-shadow: 0 0 10px var(--warning);
+      animation: pulse 1.2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(1.25); }
+    }
+
+    /* MAIN LAYOUT */
+    .app-layout {
+      display: grid;
+      grid-template-columns: 350px 1fr;
+      gap: 16px;
+      padding: 16px 20px;
+      flex: 1;
+      max-width: 1740px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    @media (max-width: 1100px) {
+      .app-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* PANELS */
+    .panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .panel-header {
+      padding: 13px 16px;
+      background: rgba(255, 255, 255, 0.02);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .panel-title {
+      font-size: 14px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .panel-body {
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* METHODS SIDEBAR */
+    .methods-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 410px;
+      overflow-y: auto;
+    }
+
+    .method-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .method-card:hover {
+      border-color: var(--accent);
+      background: var(--bg-hover);
+    }
+
+    .method-card.active {
+      border-color: var(--accent);
+      background: rgba(59, 130, 246, 0.12);
+      box-shadow: inset 0 0 0 1px var(--accent);
+    }
+
+    .method-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .method-name {
+      font-weight: 700;
+      font-size: 13px;
+      color: var(--text-main);
+    }
+
+    .method-count {
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.15);
+      color: #34d399;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .method-ports {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: #93c5fd;
+      direction: ltr;
+      text-align: left;
+      background: rgba(0, 0, 0, 0.28);
+      padding: 4px 8px;
+      border-radius: 5px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .method-desc {
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .method-actions {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 6px;
+      margin-top: 2px;
+    }
+
+    .btn-xs {
+      padding: 3px 8px;
+      font-size: 11px;
+      border-radius: 5px;
+      border: 1px solid var(--border-light);
+      background: var(--bg-input);
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    .btn-xs:hover {
+      color: var(--text-main);
+      border-color: var(--accent);
+    }
+
+    /* FORM INPUTS */
+    label.field-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    select,
+    textarea {
+      width: 100%;
+      background: var(--bg-input);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 8px 11px;
+      font-family: inherit;
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+      border-color: var(--accent);
+    }
+
+    .ltr-input {
+      direction: ltr;
+      text-align: left;
+      font-family: var(--font-mono);
+    }
+
+    /* BUTTONS */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 8px 14px;
+      border-radius: 7px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+    .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-success {
+      background: var(--success);
+      color: #fff;
+    }
+    .btn-success:hover {
+      background: #059669;
+    }
+
+    .btn-warning {
+      background: rgba(245, 158, 11, 0.18);
+      color: #fbbf24;
+      border-color: rgba(245, 158, 11, 0.45);
+    }
+    .btn-warning:hover {
+      background: rgba(245, 158, 11, 0.28);
+    }
+
+    .btn-danger {
+      background: var(--danger);
+      color: #fff;
+    }
+    .btn-danger:hover {
+      background: #dc2626;
+    }
+
+    .btn-secondary {
+      background: var(--bg-card);
+      color: var(--text-main);
+      border-color: var(--border-light);
+    }
+    .btn-secondary:hover {
+      background: var(--bg-hover);
+      border-color: var(--accent);
+    }
+
+    .btn-purple {
+      background: var(--purple-soft);
+      color: #c4b5fd;
+      border-color: rgba(139, 92, 246, 0.4);
+    }
+    .btn-purple:hover {
+      background: rgba(139, 92, 246, 0.25);
+    }
+
+    /* KPI STATS CARDS */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 12px;
+    }
+
+    @media (max-width: 1150px) {
+      .kpi-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+    @media (max-width: 700px) {
+      .kpi-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .kpi-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .kpi-label {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+    }
+
+    .kpi-value {
+      font-size: 21px;
+      font-weight: 800;
+      font-family: var(--font-mono);
+      direction: ltr;
+    }
+
+    .kpi-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    /* WORKSPACE COLUMN */
+    .workspace-col {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .scanner-config-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 14px;
+    }
+
+    @media (max-width: 900px) {
+      .scanner-config-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .rules-box {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px;
+      max-height: 135px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .rule-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 12.5px;
+    }
+
+    .rule-target {
+      font-family: var(--font-mono);
+      color: #60a5fa;
+      direction: ltr;
+      font-weight: 600;
+    }
+
+    .rule-method {
+      background: var(--accent-soft);
+      color: #93c5fd;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+    }
+
+    /* RECURRING CONFIG HIGHLIGHT BOX */
+    .recurring-box {
+      background: rgba(245, 158, 11, 0.08);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      border-radius: 8px;
+      padding: 10px 12px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      align-items: center;
+    }
+
+    /* PROGRESS BAR */
+    .progress-wrap {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .progress-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 600;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .progress-bar-bg {
+      width: 100%;
+      height: 10px;
+      background: var(--bg-input);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--success));
+      transition: width 0.2s ease;
+    }
+
+    /* TABS & TABLES */
+    .tabs-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      border-bottom: 1px solid var(--border);
+      padding: 10px 16px;
+      background: rgba(255, 255, 255, 0.015);
+      flex-wrap: wrap;
+    }
+
+    .tab-buttons {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      padding: 7px 14px;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--text-muted);
+      border: 1px solid transparent;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .tab-btn:hover {
+      color: var(--text-main);
+      background: var(--bg-card);
+    }
+
+    .tab-btn.active {
+      background: var(--accent-soft);
+      color: #60a5fa;
+      border-color: rgba(59, 130, 246, 0.4);
+    }
+
+    .tab-counter {
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 11px;
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--text-main);
+      font-family: var(--font-mono);
+    }
+
+    .table-Responsive {
+      width: 100%;
+      overflow-x: auto;
+      max-height: 460px;
+      overflow-y: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    th, td {
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--border);
+      text-align: start;
+      white-space: nowrap;
+    }
+
+    th {
+      background: #131c2e;
+      color: var(--text-muted);
+      font-weight: 600;
+      font-size: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 2;
+    }
+
+    tbody tr:hover {
+      background: rgba(59, 130, 246, 0.06);
+    }
+
+    .mono-cell {
+      font-family: var(--font-mono);
+      direction: ltr;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      font-family: var(--font-mono);
+    }
+
+    .badge-http {
+      background: rgba(59, 130, 246, 0.18);
+      color: #60a5fa;
+      border: 1px solid rgba(59, 130, 246, 0.35);
+      text-transform: uppercase;
+    }
+
+    .badge-socks5 {
+      background: rgba(16, 185, 129, 0.18);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      text-transform: uppercase;
+    }
+
+    .badge-socks4 {
+      background: rgba(245, 158, 11, 0.18);
+      color: #fbbf24;
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      text-transform: uppercase;
+    }
+
+    .badge-open {
+      background: rgba(139, 92, 246, 0.18);
+      color: #c4b5fd;
+      border: 1px solid rgba(139, 92, 246, 0.35);
+    }
+
+    .badge-stable {
+      background: var(--success-soft);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      font-family: var(--font-sans);
+    }
+
+    .badge-flapping {
+      background: var(--warning-soft);
+      color: #fbbf24;
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      font-family: var(--font-sans);
+    }
+
+    .badge-down {
+      background: var(--danger-soft);
+      color: #f87171;
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      font-family: var(--font-sans);
+    }
+
+    .badge-unknown {
+      background: rgba(148, 163, 184, 0.16);
+      color: #cbd5e1;
+      border: 1px solid rgba(148, 163, 184, 0.4);
+      font-family: var(--font-sans);
+    }
+
+    .timeline-dots {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      direction: ltr;
+      vertical-align: middle;
+      margin-inline-start: 6px;
+    }
+
+    .t-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .t-dot.up {
+      background: var(--success);
+      box-shadow: 0 0 4px var(--success);
+    }
+
+    .t-dot.down {
+      background: var(--danger);
+    }
+
+    /* LOG BOX */
+    #logBox {
+      background: #070a10;
+      color: #34d399;
+      padding: 12px;
+      height: 280px;
+      overflow-y: auto;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      direction: ltr;
+      text-align: left;
+      border-top: 1px solid var(--border);
+    }
+
+    .log-line {
+      margin: 2px 0;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+
+    .empty-state {
+      padding: 34px 20px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+
+    .settings-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+      gap: 10px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border);
+    }
+
+    .checkbox-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 12.5px;
+    }
+
+    .checkbox-group label {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      inset-inline-start: 20px;
+      background: #1e293b;
+      color: #fff;
+      border: 1px solid var(--accent);
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      z-index: 9999;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: all 0.2s ease;
+      pointer-events: none;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- TOPBAR -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon">🛡️</div>
+      <div class="brand-title">
+        <h1>
+          <span>NETworkManager Pro</span>
+          <span class="brand-badge" data-i18n="appBadge">نسخه ۲.۵ دو مرحله‌ای + مانیتورینگ</span>
+        </h1>
+        <div class="brand-sub" data-i18n="appSub">
+          پورت اسکنر بهینه با قابلیت تعریف متود + تشخیص پراکسی‌های پایدار و نوسانی (قطع و وصل‌شونده)
+        </div>
+      </div>
+    </div>
+
+    <div class="status-group">
+      <!-- Language Switcher FA / EN -->
+      <div class="lang-switch" title="تغییر زبان / Switch Language">
+        <button class="lang-btn active" id="langBtnFa" onclick="setLanguage('fa')">فارسی</button>
+        <button class="lang-btn" id="langBtnEn" onclick="setLanguage('en')">English</button>
+      </div>
+
+      <button class="btn btn-purple" onclick="runLocalDemo(false)" data-i18n="btnDemoOnce">
+        🧪 تست دمو سریع (127.0.0.1)
+      </button>
+
+      <button class="btn btn-warning" onclick="runLocalDemo(true)" data-i18n="btnDemoRecurring">
+        🔄 دمو تست تکرار شونده (پراکسی نوسانی)
+      </button>
+
+      <div class="pill" id="ramPill" title="مصرف رم هسته پایتون / Backend RAM Usage">
+        <span style="color:#34d399; font-family:var(--font-mono);" id="ramText">RAM: ~30 MB</span>
+      </div>
+
+      <div class="pill" id="phasePill">
+        <span class="dot" id="phaseDot"></span>
+        <span id="phaseText">وضعیت: آماده به کار</span>
+      </div>
+
+      <div class="pill" id="wsPill">
+        <span class="dot offline" id="wsDot"></span>
+        <span id="status">WS: ...</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT -->
+  <main class="app-layout">
+
+    <!-- SIDEBAR: SCAN METHODS (PORT PROFILES) -->
+    <aside class="panel">
+      <div class="panel-header">
+        <div class="panel-title" data-i18n="sidebarTitle">⚙️ متودهای اسکن پورت (Profiles)</div>
+        <button class="btn-xs" onclick="resetDefaultMethods()" data-i18n="btnResetMethods">↺ پیش‌فرض</button>
+      </div>
+
+      <div class="panel-body">
+        <div style="font-size: 12px; color: var(--text-muted);" data-i18n="sidebarHint">
+          روی هر متود کلیک کنید تا انتخاب شود یا متود دلخواه خود (تک پورت، چند پورت یا رنج پورت) را تعریف کنید:
+        </div>
+
+        <!-- Method Cards List -->
+        <div class="methods-list" id="methodsList"></div>
+
+        <!-- Create / Edit Method Form -->
+        <div style="border-top: 1px solid var(--border); padding-top: 12px; display: flex; flex-direction: column; gap: 9px;">
+          <div style="font-weight: 700; font-size: 13px; display: flex; justify-content: space-between; align-items: center;">
+            <span id="methodFormTitle" data-i18n="formNewMethod">➕ تعریف متود جدید</span>
+            <button class="btn-xs" id="cancelEditBtn" style="display:none;" onclick="resetMethodForm()" data-i18n="btnCancel">انصراف</button>
+          </div>
+
+          <input type="hidden" id="methodIdInput" value="" />
+
+          <div>
+            <label class="field-label" data-i18n="lblMethodName">نام متود (مثال: متود ۱ یا پورت‌های پراکسی)</label>
+            <input type="text" id="methodNameInput" data-i18n-placeholder="phMethodName" placeholder="مثلاً: متود ۵ - پورت‌های اختصاصی" />
+          </div>
+
+          <div>
+            <label class="field-label" style="display:flex; justify-content:space-between;">
+              <span data-i18n="lblMethodPorts">پورت‌ها یا رنج پورت (فاصله، ویرگول یا خط تیره)</span>
+              <span id="livePortCount" style="color: #34d399; font-family: var(--font-mono);">0</span>
+            </label>
+            <input
+              type="text"
+              id="methodPortsInput"
+              class="ltr-input"
+              placeholder="22 443 80, 1-1000, 8080"
+              oninput="updateLivePortPreview()"
+            />
+          </div>
+
+          <div>
+            <label class="field-label" data-i18n="lblMethodDesc">توضیحات (اختیاری)</label>
+            <input type="text" id="methodDescInput" data-i18n-placeholder="phMethodDesc" placeholder="توضیح کوتاه درباره کاربرد این متود..." />
+          </div>
+
+          <button class="btn btn-primary" onclick="saveMethod()" data-i18n="btnSaveMethod">💾 ذخیره متود اسکن</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN WORKSPACE -->
+    <section class="workspace-col">
+
+      <!-- KPI METRICS (5 CARDS INCLUDING ROUND & FLAPPING) -->
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">
+            <span data-i18n="kpiPortsTitle">🔍 پورت‌های بررسی‌شده</span>
+            <span id="kpiSpeed" style="color: #60a5fa; font-family: var(--font-mono);">0 p/s</span>
+          </div>
+          <div class="kpi-value" id="kpiPortChecked">0 / 0</div>
+          <div class="kpi-sub" data-i18n="kpiPortsSub">مرحله ۱: اسکن سریع TCP</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-label">
+            <span data-i18n="kpiOpenTitle">🔓 پورت‌های باز پیداشده</span>
+            <span style="color: #c4b5fd;">Open</span>
+          </div>
+          <div class="kpi-value" id="kpiOpenPorts" style="color: #c4b5fd;">0</div>
+          <div class="kpi-sub" data-i18n="kpiOpenSub">کاندیدهای تست پراکسی</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-label">
+            <span data-i18n="kpiProxyTestTitle">🧪 تست پراکسی (دور فعلی)</span>
+            <span id="kpiRoundBadge" style="color: var(--warning); font-family: var(--font-mono);">R #1</span>
+          </div>
+          <div class="kpi-value" id="kpiProxyChecked" style="color: var(--warning);">0 / 0</div>
+          <div class="kpi-sub" data-i18n="kpiProxyTestSub">مرحله ۲: هندشیک و اینترنت</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-label">
+            <span data-i18n="kpiWorkingTitle">✅ کل پراکسی‌های کشف‌شده</span>
+            <span style="color: var(--success);">Verified</span>
+          </div>
+          <div class="kpi-value" id="kpiWorkingProxies" style="color: var(--success);">0</div>
+          <div class="kpi-sub" id="kpiProtoBreakdown">HTTP: 0 | SOCKS5: 0 | SOCKS4: 0</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-label">
+            <span data-i18n="kpiFlappingTitle">🟡 پراکسی‌های نوسانی (قطع/وصل)</span>
+            <span style="color: #fbbf24;">Flapping</span>
+          </div>
+          <div class="kpi-value" id="kpiFlappingProxies" style="color: #fbbf24;">0</div>
+          <div class="kpi-sub" data-i18n="kpiFlappingSub">شناسایی‌شده در تست تکرار شونده</div>
+        </div>
+      </div>
+
+      <!-- TARGETS & SCAN CONFIGURATION -->
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title" data-i18n="targetPanelTitle">🎯 تعریف آی‌پی / رنج آی‌پی، متود اسکن و حالت تکرار</div>
+          <div style="display: flex; gap: 8px; align-items: center;">
+            <span style="font-size: 12px; color: var(--text-muted);" data-i18n="lblActiveMethod">متود انتخابی:</span>
+            <span class="brand-badge" id="selectedMethodBadge">-</span>
+          </div>
+        </div>
+
+        <div class="panel-body">
+          <div class="scanner-config-grid">
+            <!-- Left: IP / Range Input -->
+            <div style="display: flex; flex-direction: column; gap: 8px;">
+              <label class="field-label" data-i18n="lblTargetsInput">
+                آدرس IP، رنج آی‌پی (CIDR یا Start-End) یا لیست IP:Port (هر خط یک مورد):
+              </label>
+              <textarea
+                id="input"
+                class="ltr-input"
+                style="height: 122px; resize: vertical;"
+                placeholder="127.0.0.1&#10;192.168.1.1-192.168.1.50&#10;192.168.1.0/24&#10;185.199.108.153:8080"
+              >127.0.0.1</textarea>
+
+              <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+                <div style="flex: 1; min-width: 180px;">
+                  <select id="methodSelect" onchange="onSelectMethodDropdown(this.value)"></select>
+                </div>
+                <div style="flex: 1; min-width: 150px;">
+                  <input
+                    type="text"
+                    id="customPortsOverride"
+                    class="ltr-input"
+                    data-i18n-placeholder="phCustomPorts"
+                    placeholder="یا پورت دستی (مثلاً: 22 443 8080)"
+                  />
+                </div>
+                <button class="btn btn-secondary" onclick="addRuleToQueue()" data-i18n="btnAddQueue">
+                  ➕ افزودن به صف اهداف
+                </button>
+              </div>
+            </div>
+
+            <!-- Right: Multi-Target Queue + Recurring Mode Config -->
+            <div style="display: flex; flex-direction: column; gap: 8px;">
+              <div style="display: flex; justify-content: space-between; align-items: center;">
+                <label class="field-label" style="margin: 0;">
+                  <span data-i18n="lblQueueHeader">📋 صف ترکیب «آی‌پی/رنج + متود دلخواه»</span> (<span id="rulesCount">0</span>)
+                </label>
+                <button class="btn-xs" onclick="clearRulesQueue()" data-i18n="btnClearQueue">پاک کردن صف</button>
+              </div>
+
+              <div class="rules-box" id="rulesBox"></div>
+
+              <div>
+                <label class="field-label" data-i18n="lblScanMode">حالت اجرای عملیات (Scan Mode):</label>
+                <select id="scanModeSelect" onchange="onScanModeChange()">
+                  <option value="pipeline" data-i18n="modePipeline" selected>
+                    🚀 دو مرحله‌ای هوشمند: ۱. اسکن پورت با متود ← ۲. تست پراکسی و اینترنت
+                  </option>
+                  <option value="recurring" data-i18n="modeRecurring">
+                    🔄 تست تکرار شونده (مانیتورینگ دوره‌ای برای شکار پراکسی‌های قطع و وصل‌شونده)
+                  </option>
+                  <option value="port_only" data-i18n="modePortOnly">
+                    🔍 فقط مرحله ۱: اسکن سریع پورت‌های باز TCP
+                  </option>
+                  <option value="proxy_only" data-i18n="modeProxyOnly">
+                    ⚡ فقط مرحله ۲: تست مستقیم لیست IP:Port برای پراکسی
+                  </option>
+                </select>
+              </div>
+
+              <!-- Recurring Mode Options (Interval & Max Rounds) -->
+              <div class="recurring-box" id="recurringOptionsBox">
+                <div>
+                  <label class="field-label" style="color:#fbbf24;" data-i18n="lblRecurringInterval">
+                    ⏱ فاصله تکرار هر دور (ثانیه):
+                  </label>
+                  <input type="number" id="recurringInterval" value="10" min="2" max="3600" class="ltr-input" />
+                </div>
+                <div>
+                  <label class="field-label" style="color:#fbbf24;" data-i18n="lblRecurringRounds">
+                    🔁 حداکثر دور (0 = بی‌نهایت تا توقف):
+                  </label>
+                  <input type="number" id="recurringMaxRounds" value="0" min="0" max="10000" class="ltr-input" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Engine Tuning & Protocols -->
+          <div class="settings-row">
+            <div>
+              <label class="field-label" data-i18n="lblPortConc">همزمانی اسکن پورت (Workers)</label>
+              <input type="number" id="portConcurrency" value="128" min="1" max="256" class="ltr-input" />
+            </div>
+            <div>
+              <label class="field-label" data-i18n="lblPortTimeout">تایم‌اوت پورت (ثانیه)</label>
+              <input type="number" id="portTimeout" value="1.5" step="0.2" min="0.2" max="10" class="ltr-input" />
+            </div>
+            <div>
+              <label class="field-label" data-i18n="lblProxyConc">همزمانی تست پراکسی</label>
+              <input type="number" id="proxyConcurrency" value="60" min="1" max="500" class="ltr-input" />
+            </div>
+            <div>
+              <label class="field-label" data-i18n="lblProxyTimeout">تایم‌اوت تست اینترنت (ثانیه)</label>
+              <input type="number" id="proxyTimeout" value="5.0" step="0.5" min="1" max="20" class="ltr-input" />
+            </div>
+            <div style="grid-column: span 2; display: flex; flex-direction: column; justify-content: center; gap: 6px;">
+              <label class="field-label" style="margin:0;" data-i18n="lblProtocols">پروتکل‌های مورد بررسی برای پراکسی:</label>
+              <div class="checkbox-group">
+                <label><input type="checkbox" id="protoHttp" checked /> HTTP / HTTPS</label>
+                <label><input type="checkbox" id="protoSocks5" checked /> SOCKS5</label>
+                <label><input type="checkbox" id="protoSocks4" checked /> SOCKS4</label>
+                <label>
+                  <input type="checkbox" id="skipSshCheck" checked />
+                  <span data-i18n="lblSkipSsh">رد هوشمند بنر SSH</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Action Buttons Row -->
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding-top: 4px;">
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+              <button class="btn btn-primary" onclick="start()" data-i18n="btnStart">🚀 شروع اسکن و تست (Start)</button>
+              <button class="btn btn-danger" onclick="stop()" data-i18n="btnStop">⏹ توقف عملیات (Stop)</button>
+              <button class="btn btn-secondary" onclick="testDiscoveredOpenPorts(false)">
+                <span data-i18n="btnVerifyOpen">⚡ تست پراکسی روی پورت‌های باز</span> (<span id="btnOpenCount">0</span>)
+              </button>
+              <button class="btn btn-warning" onclick="testDiscoveredOpenPorts(true)" data-i18n="btnMonitorOpen">
+                🔄 مانیتور تکرار شونده پورت‌های باز
+              </button>
+            </div>
+
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+              <button class="btn btn-success" onclick="copyGood('uri')" data-i18n="btnCopyUri">📋 کپی (protocol://ip:port)</button>
+              <button class="btn btn-secondary" onclick="copyGood('raw')" data-i18n="btnCopyRaw">📋 کپی خام (ip:port)</button>
+              <button class="btn btn-secondary" onclick="exportCSV()" data-i18n="btnExportCsv">💾 خروجی CSV</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PROGRESS BAR -->
+      <div class="progress-wrap">
+        <div class="progress-header">
+          <span id="progress">0%</span>
+          <span id="elapsedLabel" style="color: var(--text-muted); font-family: var(--font-mono);">R #1 | 0.0s</span>
+        </div>
+        <div class="progress-bar-bg">
+          <div class="progress-bar-fill" id="progressBarFill"></div>
+        </div>
+      </div>
+
+      <!-- RESULTS PANEL -->
+      <div class="panel">
+        <div class="tabs-bar">
+          <div class="tab-buttons">
+            <button class="tab-btn active" id="tabBtnProxies" onclick="switchTab('proxies')">
+              <span data-i18n="tabProxies">🌐 پراکسی‌های دارای اینترنت</span>
+              <span class="tab-counter" id="tabCountProxies">0</span>
+            </button>
+            <button class="tab-btn" id="tabBtnPorts" onclick="switchTab('ports')">
+              <span data-i18n="tabOpenPorts">🔓 پورت‌های باز شناسایی‌شده</span>
+              <span class="tab-counter" id="tabCountPorts">0</span>
+            </button>
+            <button class="tab-btn" id="tabBtnLogs" onclick="switchTab('logs')">
+              <span data-i18n="tabLogs">🧾 لاگ زنده سیستم</span>
+            </button>
+          </div>
+
+          <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+            <select id="filterStability" onchange="renderProxiesTable()" style="width: auto; padding: 5px 10px; font-size: 12px;">
+              <option value="all" data-i18n="fltAllStability">همه وضعیت‌های پایداری</option>
+              <option value="stable" data-i18n="fltStableOnly">🟢 فقط پایدارها (100%)</option>
+              <option value="flapping" data-i18n="fltFlappingOnly">🟡 فقط نوسانی‌ها (قطع و وصل‌شونده)</option>
+              <option value="online" data-i18n="fltOnlineNow">⚡ فقط وصل‌های دور آخر</option>
+            </select>
+
+            <select id="filterProto" onchange="renderProxiesTable()" style="width: auto; padding: 5px 10px; font-size: 12px;">
+              <option value="all" data-i18n="fltAllProto">همه پروتکل‌ها</option>
+              <option value="http">HTTP</option>
+              <option value="socks5">SOCKS5</option>
+              <option value="socks4">SOCKS4</option>
+            </select>
+
+            <input
+              type="text"
+              id="searchBox"
+              data-i18n-placeholder="phSearch"
+              placeholder="جستجوی IP یا پورت..."
+              oninput="onFilterSearch()"
+              style="width: 165px; padding: 5px 10px; font-size: 12px;"
+            />
+            <button class="btn-xs" onclick="sortProxiesByPing()" data-i18n="btnSortPing">⚡ مرتب‌سازی پینگ</button>
+          </div>
+        </div>
+
+        <!-- TAB 1: VERIFIED PROXIES TABLE -->
+        <div id="tabPaneProxies" class="table-Responsive">
+          <table id="tbl">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th data-i18n="thProxy">پراکسی (IP:Port)</th>
+                <th data-i18n="thProto">پروتکل</th>
+                <th data-i18n="thExitIp">آی‌پی خروجی (Exit IP)</th>
+                <th data-i18n="thCurrentState">وضعیت فعلی</th>
+                <th data-i18n="thStability">پایداری / نوسان</th>
+                <th data-i18n="thUptime">آپتایم و تایم‌لاین دورها</th>
+                <th data-i18n="thAvgPing">میانگین پینگ</th>
+                <th data-i18n="thMethod">متود اسکن</th>
+                <th data-i18n="thAction">عملیات</th>
+              </tr>
+            </thead>
+            <tbody id="tbl-body"></tbody>
+          </table>
+        </div>
+
+        <!-- TAB 2: OPEN PORTS TABLE -->
+        <div id="tabPanePorts" class="table-Responsive" style="display: none;">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th data-i18n="thTarget">هدف (IP:Port)</th>
+                <th data-i18n="thIp">آی‌پی</th>
+                <th data-i18n="thPort">پورت</th>
+                <th data-i18n="thTcpPing">پینگ TCP</th>
+                <th data-i18n="thService">سرویس تشخیص داده‌شده</th>
+                <th data-i18n="thBanner">بنر سرویس (Banner)</th>
+                <th data-i18n="thMethod">متود اسکن</th>
+                <th data-i18n="thAction">عملیات</th>
+              </tr>
+            </thead>
+            <tbody id="open-ports-body"></tbody>
+          </table>
+        </div>
+
+        <!-- TAB 3: TERMINAL LOGS -->
+        <div id="tabPaneLogs" style="display: none;">
+          <div style="padding: 8px 14px; background: #0b101b; display: flex; justify-content: space-between; align-items: center;">
+            <label style="font-size: 12px; color: var(--text-muted); display: flex; align-items: center; gap: 6px;">
+              <input type="checkbox" id="autoScroll" checked />
+              <span data-i18n="lblAutoScroll">اسکرول خودکار (Auto Scroll)</span>
+            </label>
+            <button class="btn-xs" onclick="clearLog()" data-i18n="btnClearLog">🗑 پاک کردن لاگ</button>
+          </div>
+          <div id="logBox"></div>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    // ---------------- BILINGUAL DICTIONARY (FA / EN) ----------------
+    const I18N = {
+      fa: {
+        appBadge: "نسخه ۲.۵ دو مرحله‌ای + مانیتورینگ",
+        appSub: "پورت اسکنر بهینه با قابلیت تعریف متود + تشخیص پراکسی‌های پایدار و نوسانی (قطع و وصل‌شونده)",
+        btnDemoOnce: "🧪 تست دمو سریع (127.0.0.1)",
+        btnDemoRecurring: "🔄 دمو تست تکرار شونده (پراکسی نوسانی)",
+        sidebarTitle: "⚙️ متودهای اسکن پورت (Profiles)",
+        btnResetMethods: "↺ پیش‌فرض",
+        sidebarHint: "روی هر متود کلیک کنید تا انتخاب شود یا متود دلخواه خود (تک پورت، چند پورت یا رنج پورت) را تعریف کنید:",
+        formNewMethod: "➕ تعریف متود جدید",
+        formEditMethod: "✏️ ویرایش متود",
+        btnCancel: "انصراف",
+        lblMethodName: "نام متود (مثال: متود ۱ یا پورت‌های پراکسی)",
+        phMethodName: "مثلاً: متود ۵ - پورت‌های اختصاصی",
+        lblMethodPorts: "پورت‌ها یا رنج پورت (فاصله، ویرگول یا خط تیره)",
+        lblMethodDesc: "توضیحات (اختیاری)",
+        phMethodDesc: "توضیح کوتاه درباره کاربرد این متود...",
+        btnSaveMethod: "💾 ذخیره متود اسکن",
+        kpiPortsTitle: "🔍 پورت‌های بررسی‌شده",
+        kpiPortsSub: "مرحله ۱: اسکن سریع TCP",
+        kpiOpenTitle: "🔓 پورت‌های باز پیداشده",
+        kpiOpenSub: "کاندیدهای تست پراکسی",
+        kpiProxyTestTitle: "🧪 تست پراکسی (دور فعلی)",
+        kpiProxyTestSub: "مرحله ۲: هندشیک و اینترنت",
+        kpiWorkingTitle: "✅ کل پراکسی‌های کشف‌شده",
+        kpiFlappingTitle: "🟡 پراکسی‌های نوسانی (قطع/وصل)",
+        kpiFlappingSub: "شناسایی‌شده در تست تکرار شونده",
+        targetPanelTitle: "🎯 تعریف آی‌پی / رنج آی‌پی، متود اسکن و حالت تکرار",
+        lblActiveMethod: "متود انتخابی:",
+        lblTargetsInput: "آدرس IP، رنج آی‌پی (CIDR یا Start-End) یا لیست IP:Port (هر خط یک مورد):",
+        phCustomPorts: "یا پورت دستی (مثلاً: 22 443 8080)",
+        btnAddQueue: "➕ افزودن به صف اهداف",
+        lblQueueHeader: "📋 صف ترکیب «آی‌پی/رنج + متود دلخواه»",
+        btnClearQueue: "پاک کردن صف",
+        queueEmptyHint: "می‌توانید مستقیماً دکمه «شروع اسکن» را بزنید، یا چند رنج آی‌پی مختلف را هر کدام با یک متود متفاوت با دکمه «➕ افزودن به صف اهداف» اضافه کنید.",
+        lblScanMode: "حالت اجرای عملیات (Scan Mode):",
+        modePipeline: "🚀 دو مرحله‌ای هوشمند: ۱. اسکن پورت با متود ← ۲. تست پراکسی و اینترنت",
+        modeRecurring: "🔄 تست تکرار شونده (مانیتورینگ دوره‌ای هر N ثانیه برای شکار پراکسی‌های نوسانی)",
+        modePortOnly: "🔍 فقط مرحله ۱: اسکن سریع پورت‌های باز TCP",
+        modeProxyOnly: "⚡ فقط مرحله ۲: تست مستقیم لیست IP:Port برای پراکسی",
+        lblRecurringInterval: "⏱ فاصله تکرار هر دور (ثانیه):",
+        lblRecurringRounds: "🔁 حداکثر دور (0 = بی‌نهایت تا توقف):",
+        lblPortConc: "همزمانی اسکن پورت (Workers)",
+        lblPortTimeout: "تایم‌اوت پورت (ثانیه)",
+        lblProxyConc: "همزمانی تست پراکسی",
+        lblProxyTimeout: "تایم‌اوت تست اینترنت (ثانیه)",
+        lblProtocols: "پروتکل‌های مورد بررسی برای پراکسی:",
+        lblSkipSsh: "رد هوشمند بنر SSH",
+        btnStart: "🚀 شروع اسکن و تست (Start)",
+        btnStop: "⏹ توقف عملیات (Stop)",
+        btnVerifyOpen: "⚡ تست پراکسی روی پورت‌های باز",
+        btnMonitorOpen: "🔄 مانیتور تکرار شونده پورت‌های باز",
+        btnCopyUri: "📋 کپی (protocol://ip:port)",
+        btnCopyRaw: "📋 کپی خام (ip:port)",
+        btnExportCsv: "💾 خروجی CSV",
+        tabProxies: "🌐 پراکسی‌های دارای اینترنت",
+        tabOpenPorts: "🔓 پورت‌های باز شناسایی‌شده",
+        tabLogs: "🧾 لاگ زنده سیستم",
+        fltAllStability: "همه وضعیت‌های پایداری",
+        fltStableOnly: "🟢 فقط پایدارها (100%)",
+        fltFlappingOnly: "🟡 فقط نوسانی‌ها (قطع و وصل‌شونده)",
+        fltOnlineNow: "⚡ فقط وصل‌های دور آخر",
+        fltAllProto: "همه پروتکل‌ها",
+        phSearch: "جستجوی IP یا پورت...",
+        btnSortPing: "⚡ مرتب‌سازی پینگ",
+        thProxy: "پراکسی (IP:Port)",
+        thProto: "پروتکل",
+        thExitIp: "آی‌پی خروجی (Exit IP)",
+        thCurrentState: "وضعیت دور آخر",
+        thStability: "پایداری / نوسان",
+        thUptime: "آپتایم و تایم‌لاین دورها",
+        thAvgPing: "پینگ",
+        thMethod: "متود اسکن",
+        thAction: "عملیات",
+        thTarget: "هدف (IP:Port)",
+        thIp: "آی‌پی",
+        thPort: "پورت",
+        thTcpPing: "پینگ TCP",
+        thService: "سرویس تشخیص داده‌شده",
+        thBanner: "بنر سرویس (Banner)",
+        lblAutoScroll: "اسکرول خودکار (Auto Scroll)",
+        btnClearLog: "🗑 پاک کردن لاگ",
+        unitPorts: "پورت",
+        btnEdit: "✏️ ویرایش",
+        btnDelete: "🗑 حذف",
+        btnCopy: "📋 کپی",
+        wsConnected: "WS: متصل",
+        wsDisconnected: "WS: قطع (تلاش مجدد...)",
+        phaseIdle: "وضعیت: آماده به کار",
+        phasePortScan: "مرحله ۱: اسکن سریع پورت‌ها",
+        phaseProxyCheck: "مرحله ۲: تست پراکسی و اینترنت",
+        phaseWaiting: "در انتظار دور بعدی...",
+        phaseCompleted: "وضعیت: تکمیل شد",
+        phaseStopped: "وضعیت: متوقف شد",
+        stateOnline: "🟢 وصل (Online)",
+        stateOffline: "🔴 قطع (Offline)",
+        stateUnchecked: "⚪ بررسی‌نشده",
+        stabStable: "🟢 پایدار (100%)",
+        stabFlapping: "🟡 نوسانی (قطع/وصل)",
+        emptyProxies: "هنوز پراکسی فعالی ثبت نشده است. یک آی‌پی یا رنج وارد کرده و «🚀 شروع اسکن» یا «🔄 دمو تست تکرار شونده» را بزنید.",
+        emptyPorts: "هنوز پورت بازی اسکن نشده است.",
+      },
+      en: {
+        appBadge: "v2.5 Two-Stage + Recurring Monitor",
+        appSub: "Optimized Port Scanner with Custom Methods + Stable & Intermittent (Flapping) Proxy Detector",
+        btnDemoOnce: "🧪 Quick Demo (127.0.0.1)",
+        btnDemoRecurring: "🔄 Recurring Demo (Flapping Proxy)",
+        sidebarTitle: "⚙️ Port Scan Methods (Profiles)",
+        btnResetMethods: "↺ Reset Defaults",
+        sidebarHint: "Click any method to select it, or define your own custom method (single port, multiple ports, or port ranges):",
+        formNewMethod: "➕ Create New Method",
+        formEditMethod: "✏️ Edit Method",
+        btnCancel: "Cancel",
+        lblMethodName: "Method Name (e.g. Method 1 or Proxy Ports)",
+        phMethodName: "e.g. Method 5 - Custom Ports",
+        lblMethodPorts: "Ports or Range (space, comma, or hyphen)",
+        lblMethodDesc: "Description (optional)",
+        phMethodDesc: "Short description of this scan method...",
+        btnSaveMethod: "💾 Save Scan Method",
+        kpiPortsTitle: "🔍 Scanned Ports",
+        kpiPortsSub: "Stage 1: Async TCP Scan",
+        kpiOpenTitle: "🔓 Open Ports Found",
+        kpiOpenSub: "Candidates for proxy check",
+        kpiProxyTestTitle: "🧪 Proxy Tested (Current Round)",
+        kpiProxyTestSub: "Stage 2: Handshake & Internet",
+        kpiWorkingTitle: "✅ Total Discovered Proxies",
+        kpiFlappingTitle: "🟡 Intermittent / Flapping",
+        kpiFlappingSub: "Detected across recurring rounds",
+        targetPanelTitle: "🎯 Target IP / Range, Scan Method & Recurring Mode",
+        lblActiveMethod: "Selected Method:",
+        lblTargetsInput: "IP Address, IP Range (CIDR or Start-End) or IP:Port list (one per line):",
+        phCustomPorts: "Or custom ports (e.g. 22 443 8080)",
+        btnAddQueue: "➕ Add to Target Queue",
+        lblQueueHeader: "📋 Multi-Target Queue (IP/Range + Method)",
+        btnClearQueue: "Clear Queue",
+        queueEmptyHint: "Click 'Start Scan' directly, or add multiple IP ranges each with its own Method to this queue.",
+        lblScanMode: "Scan Execution Mode:",
+        modePipeline: "🚀 Smart 2-Stage: 1. Port Scan with Method -> 2. Auto Proxy & Internet Test",
+        modeRecurring: "🔄 Recurring Proxy Monitor (Re-check every N seconds to catch intermittent/flapping proxies)",
+        modePortOnly: "🔍 Stage 1 Only: Fast TCP Open Port Scanner",
+        modeProxyOnly: "⚡ Stage 2 Only: Direct Proxy & Internet Verifier",
+        lblRecurringInterval: "⏱ Repeat Interval (seconds):",
+        lblRecurringRounds: "🔁 Max Rounds (0 = Infinite until Stop):",
+        lblPortConc: "Port Scan Concurrency",
+        lblPortTimeout: "Port Timeout (sec)",
+        lblProxyConc: "Proxy Test Concurrency",
+        lblProxyTimeout: "Internet Timeout (sec)",
+        lblProtocols: "Proxy Protocols to Check:",
+        lblSkipSsh: "Smart Skip SSH Banners",
+        btnStart: "🚀 Start Scan & Test",
+        btnStop: "⏹ Stop Operation",
+        btnVerifyOpen: "⚡ Test Proxies on Open Ports",
+        btnMonitorOpen: "🔄 Recurring Monitor on Open Ports",
+        btnCopyUri: "📋 Copy (protocol://ip:port)",
+        btnCopyRaw: "📋 Copy Raw (ip:port)",
+        btnExportCsv: "💾 Export CSV",
+        tabProxies: "🌐 Verified Internet Proxies",
+        tabOpenPorts: "🔓 Discovered Open Ports",
+        tabLogs: "🧾 Live System Log",
+        fltAllStability: "All Stability States",
+        fltStableOnly: "🟢 Stable Only (100%)",
+        fltFlappingOnly: "🟡 Intermittent / Flapping Only",
+        fltOnlineNow: "⚡ Currently Online Only",
+        fltAllProto: "All Protocols",
+        phSearch: "Search IP or Port...",
+        btnSortPing: "⚡ Sort by Ping",
+        thProxy: "Proxy (IP:Port)",
+        thProto: "Protocol",
+        thExitIp: "Exit IP",
+        thCurrentState: "Latest State",
+        thStability: "Stability / Flap",
+        thUptime: "Uptime & Round Timeline",
+        thAvgPing: "Ping",
+        thMethod: "Scan Method",
+        thAction: "Action",
+        thTarget: "Target (IP:Port)",
+        thIp: "IP",
+        thPort: "Port",
+        thTcpPing: "TCP Ping",
+        thService: "Detected Service",
+        thBanner: "Service Banner",
+        lblAutoScroll: "Auto Scroll",
+        btnClearLog: "🗑 Clear Log",
+        unitPorts: "ports",
+        btnEdit: "✏️ Edit",
+        btnDelete: "🗑 Delete",
+        btnCopy: "📋 Copy",
+        wsConnected: "WS: Connected",
+        wsDisconnected: "WS: Disconnected (Retrying...)",
+        phaseIdle: "Status: Ready",
+        phasePortScan: "Stage 1: Scanning Ports",
+        phaseProxyCheck: "Stage 2: Testing Proxies",
+        phaseWaiting: "Waiting for next round...",
+        phaseCompleted: "Status: Completed",
+        phaseStopped: "Status: Stopped",
+        stateOnline: "🟢 Online",
+        stateOffline: "🔴 Offline",
+        stateUnchecked: "⚪ Not checked",
+        stabStable: "🟢 Stable (100%)",
+        stabFlapping: "🟡 Intermittent (Flapping)",
+        emptyProxies: "No verified proxies yet. Enter an IP/range and click 'Start Scan' or 'Recurring Demo'.",
+        emptyPorts: "No open ports scanned yet.",
+      }
+    };
+
+    let currentLang = localStorage.getItem("nwm_lang") || "fa";
+
+    function t(key) {
+      return (I18N[currentLang] && I18N[currentLang][key]) || I18N.fa[key] || key;
+    }
+
+    function setLanguage(lang) {
+      currentLang = lang === "en" ? "en" : "fa";
+      localStorage.setItem("nwm_lang", currentLang);
+
+      document.documentElement.lang = currentLang;
+      document.documentElement.dir = currentLang === "fa" ? "rtl" : "ltr";
+
+      document.getElementById("langBtnFa").classList.toggle("active", currentLang === "fa");
+      document.getElementById("langBtnEn").classList.toggle("active", currentLang === "en");
+
+      document.querySelectorAll("[data-i18n]").forEach(el => {
+        const key = el.getAttribute("data-i18n");
+        el.textContent = t(key);
+      });
+
+      document.querySelectorAll("[data-i18n-placeholder]").forEach(el => {
+        const key = el.getAttribute("data-i18n-placeholder");
+        el.placeholder = t(key);
+      });
+
+      updateLivePortPreview();
+      renderMethodsSidebar();
+      renderMethodsDropdown();
+      renderRulesQueue();
+      renderProxiesTable();
+      renderOpenPortsTable();
+      setPhaseIndicator(currentPhase, currentRound);
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        document.getElementById("status").innerText = t("wsConnected");
+      } else {
+        document.getElementById("status").innerText = t("wsDisconnected");
+      }
+    }
+
+    // ---------------- SMART ENDPOINT RESOLUTION ----------------
+    // Optional static API token (see docs/SECURITY.md): pass it once as ?token=...
+    // and it is remembered for this browser tab. It is sent as X-API-Token on
+    // REST calls and as a query parameter on the WebSocket.
+    const urlToken = new URLSearchParams(window.location.search).get("token");
+    if (urlToken) {
+      sessionStorage.setItem("nwm_token", urlToken);
+      window.history.replaceState({}, "", window.location.pathname);
+    }
+    const API_TOKEN = sessionStorage.getItem("nwm_token") || "";
+
+    const isFileProtocol = window.location.protocol === "file:";
+    const API_BASE = isFileProtocol ? "http://127.0.0.1:8000" : window.location.origin;
+    const WS_BASE = isFileProtocol
+      ? "ws://127.0.0.1:8000/ws"
+      : `${window.location.protocol === "https:" ? "wss:" : "ws:"}//${window.location.host}/ws`;
+    const WS_URL = API_TOKEN ? `${WS_BASE}?token=${encodeURIComponent(API_TOKEN)}` : WS_BASE;
+
+    function authHeaders(extra) {
+      const headers = Object.assign({}, extra || {});
+      if (API_TOKEN) headers["X-API-Token"] = API_TOKEN;
+      return headers;
+    }
+
+    function apiFetch(path, options) {
+      const opts = Object.assign({}, options || {});
+      opts.headers = authHeaders(opts.headers);
+      return fetch(`${API_BASE}${path}`, opts);
+    }
+
+    // ---------------- STATE ----------------
+    let methods = [];
+    let selectedMethodId = "method-2";
+    let rulesQueue = [];
+    let data = [];        // Array of tracked proxy objects (deduplicated by ip:port)
+    let openPorts = [];   // Array of discovered open TCP ports
+    let ws = null;
+    let reconnectTimeout = null;
+    let activeTab = "proxies";
+    let currentPhase = "idle";
+    let currentRound = 1;
+
+    const MAX_LOG_LINES = 250;
+    const MAX_RAM_UI_ITEMS = 300; // Strict cap on JS arrays & DOM rows to keep browser RAM minimal
+
+    // UI backpressure: a fast scan can emit hundreds of events per second.
+    // Table re-renders are coalesced instead of running once per event.
+    const RENDER_INTERVAL_MS = 150;
+    const pendingRender = { proxies: false, ports: false };
+    let renderTimer = null;
+
+    function scheduleTableRender(kind) {
+      pendingRender[kind] = true;
+      if (renderTimer !== null) return;
+      renderTimer = setTimeout(() => {
+        renderTimer = null;
+        if (pendingRender.proxies) {
+          pendingRender.proxies = false;
+          renderProxiesTable();
+        }
+        if (pendingRender.ports) {
+          pendingRender.ports = false;
+          renderOpenPortsTable();
+        }
+        updateCounters();
+      }, RENDER_INTERVAL_MS);
+    }
+
+    // ---------------- TOAST & LOG ----------------
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 2700);
+    }
+
+    function log(msg) {
+      const box = document.getElementById("logBox");
+      if (!box) return;
+      const time = new Date().toLocaleTimeString();
+      const line = document.createElement("div");
+      line.className = "log-line";
+      line.textContent = `[${time}] ${msg}`;
+      box.appendChild(line);
+
+      while (box.childNodes.length > MAX_LOG_LINES) {
+        box.removeChild(box.firstChild);
+      }
+
+      const autoScroll = document.getElementById("autoScroll");
+      if (autoScroll && autoScroll.checked) {
+        box.scrollTop = box.scrollHeight;
+      }
+    }
+
+    function clearLog() {
+      document.getElementById("logBox").innerHTML = "";
+      log("Log cleared.");
+    }
+
+    // ---------------- PORT SPEC PREVIEW ----------------
+    function countPortsInSpec(spec) {
+      if (!spec || !spec.trim()) return 0;
+      const cleaned = spec.trim().replace(/[,;\n\r\t]+/g, " ").replace(/\s*-\s*/g, "-");
+      const tokens = cleaned.split(/\s+/);
+      const seen = new Set();
+      for (const tok of tokens) {
+        if (!tok) continue;
+        if (tok.includes("-")) {
+          const [s, e] = tok.split("-").map(Number);
+          if (!isNaN(s) && !isNaN(e) && s >= 1 && e >= 1 && s <= 65535 && e <= 65535) {
+            const low = Math.min(s, e);
+            const high = Math.max(s, e);
+            for (let p = low; p <= high; p++) seen.add(p);
+          }
+        } else {
+          const p = Number(tok);
+          if (!isNaN(p) && p >= 1 && p <= 65535) seen.add(p);
+        }
+      }
+      return seen.size;
+    }
+
+    function updateLivePortPreview() {
+      const spec = document.getElementById("methodPortsInput").value;
+      const count = countPortsInSpec(spec);
+      document.getElementById("livePortCount").textContent = `${count} ${t("unitPorts")}`;
+    }
+
+    function getMethodTitle(m) {
+      if (currentLang === "en" && m.name_en) return m.name_en;
+      return m.name;
+    }
+
+    function getMethodDesc(m) {
+      if (currentLang === "en" && m.description_en) return m.description_en;
+      return m.description || "";
+    }
+
+    // ---------------- LOAD & MANAGE METHODS ----------------
+    async function fetchMethods() {
+      try {
+        const res = await apiFetch("/api/methods");
+        const json = await res.json();
+        methods = json.methods || [];
+        if (methods.length > 0 && !methods.some(m => m.id === selectedMethodId)) {
+          selectedMethodId = methods[0].id;
+        }
+        renderMethodsSidebar();
+        renderMethodsDropdown();
+      } catch (err) {
+        log("Error loading methods: " + err.message);
+      }
+    }
+
+    function renderMethodsSidebar() {
+      const container = document.getElementById("methodsList");
+      container.innerHTML = "";
+
+      methods.forEach(m => {
+        const card = document.createElement("div");
+        card.className = "method-card" + (m.id === selectedMethodId ? " active" : "");
+        card.onclick = (e) => {
+          if (e.target.tagName === "BUTTON") return;
+          selectMethod(m.id);
+        };
+
+        const title = getMethodTitle(m);
+        const desc = getMethodDesc(m);
+
+        card.innerHTML = `
+          <div class="method-top">
+            <span class="method-name">${escapeHtml(title)}</span>
+            <span class="method-count">${m.port_count} ${t("unitPorts")}</span>
+          </div>
+          <div class="method-ports" title="${escapeHtml(m.ports)}">${escapeHtml(m.ports)}</div>
+          ${desc ? `<div class="method-desc">${escapeHtml(desc)}</div>` : ""}
+          <div class="method-actions">
+            <button class="btn-xs" onclick="editMethod('${m.id}')">${t("btnEdit")}</button>
+            <button class="btn-xs" onclick="deleteMethod('${m.id}')">${t("btnDelete")}</button>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+
+      const activeObj = methods.find(x => x.id === selectedMethodId);
+      if (activeObj) {
+        document.getElementById("selectedMethodBadge").textContent =
+          `${getMethodTitle(activeObj)} (${activeObj.port_count} ${t("unitPorts")})`;
+      }
+    }
+
+    function renderMethodsDropdown() {
+      const sel = document.getElementById("methodSelect");
+      sel.innerHTML = "";
+      methods.forEach(m => {
+        const opt = document.createElement("option");
+        opt.value = m.id;
+        opt.textContent = `${getMethodTitle(m)} — [${m.port_count} ${t("unitPorts")}: ${m.port_preview}]`;
+        if (m.id === selectedMethodId) opt.selected = true;
+        sel.appendChild(opt);
+      });
+    }
+
+    function selectMethod(id) {
+      selectedMethodId = id;
+      document.getElementById("customPortsOverride").value = "";
+      renderMethodsSidebar();
+      renderMethodsDropdown();
+    }
+
+    function onSelectMethodDropdown(id) {
+      selectMethod(id);
+    }
+
+    function editMethod(id) {
+      const m = methods.find(x => x.id === id);
+      if (!m) return;
+      document.getElementById("methodIdInput").value = m.id;
+      document.getElementById("methodNameInput").value = getMethodTitle(m);
+      document.getElementById("methodPortsInput").value = m.ports;
+      document.getElementById("methodDescInput").value = getMethodDesc(m);
+      document.getElementById("methodFormTitle").textContent = t("formEditMethod");
+      document.getElementById("cancelEditBtn").style.display = "inline-block";
+      updateLivePortPreview();
+    }
+
+    function resetMethodForm() {
+      document.getElementById("methodIdInput").value = "";
+      document.getElementById("methodNameInput").value = "";
+      document.getElementById("methodPortsInput").value = "";
+      document.getElementById("methodDescInput").value = "";
+      document.getElementById("methodFormTitle").textContent = t("formNewMethod");
+      document.getElementById("cancelEditBtn").style.display = "none";
+      updateLivePortPreview();
+    }
+
+    async function saveMethod() {
+      const id = document.getElementById("methodIdInput").value.trim() || null;
+      const name = document.getElementById("methodNameInput").value.trim();
+      const ports = document.getElementById("methodPortsInput").value.trim();
+      const description = document.getElementById("methodDescInput").value.trim();
+
+      if (!name || !ports) {
+        showToast(currentLang === "fa" ? "⚠️ نام متود و پورت‌ها را وارد کنید." : "⚠️ Please enter method name and ports.");
+        return;
+      }
+
+      try {
+        const res = await apiFetch("/api/methods", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id, name, name_en: name, ports, description, description_en: description }),
+        });
+        const json = await res.json();
+        if (!res.ok) {
+          showToast("❌ " + (json.detail || "Error"));
+          return;
+        }
+        methods = json.methods;
+        selectedMethodId = json.method.id;
+        resetMethodForm();
+        renderMethodsSidebar();
+        renderMethodsDropdown();
+        showToast(`✅ ${json.method.name} (${json.method.port_count})`);
+      } catch (err) {
+        showToast("Error: " + err.message);
+      }
+    }
+
+    async function deleteMethod(id) {
+      try {
+        const res = await apiFetch(`/api/methods/${id}`, { method: "DELETE" });
+        const json = await res.json();
+        if (res.ok) {
+          methods = json.methods;
+          if (selectedMethodId === id && methods.length > 0) {
+            selectedMethodId = methods[0].id;
+          }
+          renderMethodsSidebar();
+          renderMethodsDropdown();
+          showToast("🗑 Deleted");
+        }
+      } catch (err) {
+        log("Delete error: " + err.message);
+      }
+    }
+
+    async function resetDefaultMethods() {
+      try {
+        const res = await apiFetch("/api/methods/reset", { method: "POST" });
+        const json = await res.json();
+        methods = json.methods || [];
+        selectedMethodId = "method-2";
+        renderMethodsSidebar();
+        renderMethodsDropdown();
+        showToast("↺ Reset OK");
+      } catch (err) {
+        log("Reset methods error: " + err.message);
+      }
+    }
+
+    // ---------------- MULTI-TARGET QUEUE ----------------
+    function addRuleToQueue() {
+      const rawTarget = document.getElementById("input").value.trim();
+      const customPorts = document.getElementById("customPortsOverride").value.trim();
+      if (!rawTarget) {
+        showToast(currentLang === "fa" ? "⚠️ ابتدا آی‌پی یا رنج را وارد کنید." : "⚠️ Enter an IP or range first.");
+        return;
+      }
+
+      const methodObj = methods.find(m => m.id === selectedMethodId);
+      const lines = rawTarget.split(/[\n\r]+/).map(x => x.trim()).filter(Boolean);
+
+      lines.forEach(line => {
+        rulesQueue.push({
+          target: line,
+          method_id: customPorts ? null : selectedMethodId,
+          custom_ports: customPorts || null,
+          label: customPorts
+            ? `Custom (${customPorts})`
+            : (methodObj ? getMethodTitle(methodObj) : "Default"),
+        });
+      });
+
+      renderRulesQueue();
+      showToast(`➕ +${lines.length}`);
+    }
+
+    function removeRuleFromQueue(idx) {
+      rulesQueue.splice(idx, 1);
+      renderRulesQueue();
+    }
+
+    function clearRulesQueue() {
+      rulesQueue = [];
+      renderRulesQueue();
+    }
+
+    function renderRulesQueue() {
+      const box = document.getElementById("rulesBox");
+      document.getElementById("rulesCount").textContent = rulesQueue.length;
+
+      if (rulesQueue.length === 0) {
+        box.innerHTML = `<div class="empty-state" style="padding: 14px 10px; font-size: 12px;">${escapeHtml(t("queueEmptyHint"))}</div>`;
+        return;
+      }
+
+      box.innerHTML = "";
+      rulesQueue.forEach((r, idx) => {
+        const div = document.createElement("div");
+        div.className = "rule-item";
+        div.innerHTML = `
+          <span class="rule-target">${escapeHtml(r.target)}</span>
+          <span class="rule-method">${escapeHtml(r.label)}</span>
+          <button class="btn-xs" onclick="removeRuleFromQueue(${idx})">✕</button>
+        `;
+        box.appendChild(div);
+      });
+    }
+
+    function onScanModeChange() {
+      const mode = document.getElementById("scanModeSelect").value;
+      const box = document.getElementById("recurringOptionsBox");
+      box.style.opacity = mode === "recurring" ? "1" : "0.65";
+    }
+
+    // ---------------- WEBSOCKET CONNECTION ----------------
+    function connectWS() {
+      if (ws) {
+        ws.onclose = null;
+        ws.close();
+      }
+
+      ws = new WebSocket(WS_URL);
+
+      ws.onopen = () => {
+        document.getElementById("status").innerText = t("wsConnected");
+        document.getElementById("wsDot").className = "dot online";
+        log("WebSocket connected (" + WS_URL + ")");
+      };
+
+      ws.onclose = () => {
+        document.getElementById("status").innerText = t("wsDisconnected");
+        document.getElementById("wsDot").className = "dot offline";
+        if (reconnectTimeout) clearTimeout(reconnectTimeout);
+        reconnectTimeout = setTimeout(connectWS, 2000);
+      };
+
+      ws.onmessage = (e) => {
+        const msg = JSON.parse(e.data);
+        if (msg.ram_mb) {
+          document.getElementById("ramText").textContent = `RAM: ${msg.ram_mb} MB`;
+        } else if (msg.state && msg.state.ram_mb) {
+          document.getElementById("ramText").textContent = `RAM: ${msg.state.ram_mb} MB`;
+        }
+
+        if (msg.type === "init" && msg.state) {
+          const st = msg.state;
+          currentPhase = st.phase || "idle";
+          currentRound = st.round || 1;
+          setPhaseIndicator(currentPhase, currentRound);
+          document.getElementById("kpiPortChecked").textContent = `${st.port_checked || 0} / ${st.port_total || 0}`;
+          document.getElementById("kpiProxyChecked").textContent = `${st.proxy_checked || 0} / ${st.proxy_total || 0}`;
+          document.getElementById("kpiRoundBadge").textContent = `R #${currentRound}`;
+          if (Array.isArray(st.open_ports) && st.open_ports.length > 0 && openPorts.length === 0) {
+            openPorts = st.open_ports;
+            renderOpenPortsTable();
+          }
+          if (Array.isArray(st.working_proxies) && st.working_proxies.length > 0 && data.length === 0) {
+            data = st.working_proxies;
+            renderProxiesTable();
+          }
+          updateCounters();
+        } else if (msg.type === "phase") {
+          currentPhase = msg.phase;
+          currentRound = msg.round || 1;
+          document.getElementById("kpiRoundBadge").textContent = `R #${currentRound}`;
+          setPhaseIndicator(msg.phase, currentRound);
+          log(msg.message);
+        } else if (msg.type === "open_port") {
+          const exists = openPorts.some(x => x.target === msg.data.target);
+          if (!exists) {
+            if (openPorts.length >= MAX_RAM_UI_ITEMS) openPorts.shift();
+            openPorts.push(msg.data);
+            scheduleTableRender("ports");
+          }
+        } else if (msg.type === "result") {
+          upsertProxyRecord(msg.data);
+          scheduleTableRender("proxies");
+          const stIcon = msg.data.online === false ? "🔴 DOWN" : "🟢 UP";
+          log(`[Round #${msg.round || 1}] ${stIcon} ${msg.data.type.toUpperCase()}://${msg.data.proxy} | Stability: ${msg.data.stability || "stable"} (${msg.data.uptime_pct || 100}%) | Ping: ${msg.data.avg}ms`);
+        } else if (msg.type === "progress") {
+          handleProgressMessage(msg);
+        } else if (msg.type === "countdown") {
+          currentPhase = "waiting_next_round";
+          const waitTxt = currentLang === "fa"
+            ? `🔄 پایان دور ${msg.round} — شروع دور ${msg.next_round} تا ${msg.remaining} ثانیه دیگر...`
+            : `🔄 Round ${msg.round} done — Next Round #${msg.next_round} in ${msg.remaining}s...`;
+          document.getElementById("progress").innerText = waitTxt;
+          document.getElementById("phaseText").innerText = waitTxt;
+          const pct = Math.round(((msg.interval - msg.remaining) / Math.max(1, msg.interval)) * 100);
+          document.getElementById("progressBarFill").style.width = `${pct}%`;
+        } else if (msg.type === "completed") {
+          currentPhase = msg.phase;
+          setPhaseIndicator(msg.phase, msg.round || currentRound);
+          if (msg.elapsed !== undefined) {
+            document.getElementById("elapsedLabel").textContent = `R #${msg.round || 1} | ${msg.elapsed}s`;
+          }
+          log(`🏁 Finished (${msg.phase}) — Open Ports: ${openPorts.length} | Proxies: ${data.length}`);
+        } else if (msg.type === "error") {
+          log("❌ Error: " + msg.message);
+          showToast("❌ " + msg.message);
+        }
+      };
+    }
+
+    function upsertProxyRecord(record) {
+      const idx = data.findIndex(x => x.proxy === record.proxy);
+      if (idx >= 0) {
+        data[idx] = record;
+      } else {
+        if (data.length >= MAX_RAM_UI_ITEMS) data.shift();
+        data.push(record);
+      }
+    }
+
+    function setPhaseIndicator(phase, roundNum = 1) {
+      const dot = document.getElementById("phaseDot");
+      const txt = document.getElementById("phaseText");
+      const rPrefix = roundNum > 1 ? `[R#${roundNum}] ` : "";
+
+      if (phase === "port_scan") {
+        dot.className = "dot scanning";
+        txt.textContent = rPrefix + t("phasePortScan");
+      } else if (phase === "proxy_check") {
+        dot.className = "dot scanning";
+        txt.textContent = rPrefix + t("phaseProxyCheck");
+      } else if (phase === "waiting_next_round") {
+        dot.className = "dot scanning";
+        txt.textContent = rPrefix + t("phaseWaiting");
+      } else if (phase === "completed") {
+        dot.className = "dot online";
+        txt.textContent = rPrefix + t("phaseCompleted");
+      } else if (phase === "stopped") {
+        dot.className = "dot offline";
+        txt.textContent = rPrefix + t("phaseStopped");
+      } else {
+        dot.className = "dot";
+        txt.textContent = t("phaseIdle");
+      }
+    }
+
+    function handleProgressMessage(msg) {
+      const pName = msg.phase === "port_scan" ? t("phasePortScan") : t("phaseProxyCheck");
+      const rTag = msg.round ? `[R#${msg.round}] ` : "";
+      document.getElementById("progress").innerText =
+        `${rTag}${pName}: ${msg.percent}% (${msg.checked} / ${msg.total})`;
+      document.getElementById("progressBarFill").style.width = `${Math.min(100, msg.percent)}%`;
+
+      if (msg.rate !== undefined) {
+        document.getElementById("kpiSpeed").textContent = `${msg.rate} p/s`;
+      }
+
+      if (msg.phase === "port_scan") {
+        document.getElementById("kpiPortChecked").textContent = `${msg.checked} / ${msg.total}`;
+      } else if (msg.phase === "proxy_check") {
+        document.getElementById("kpiProxyChecked").textContent = `${msg.checked} / ${msg.total}`;
+      }
+    }
+
+    function updateCounters() {
+      document.getElementById("kpiOpenPorts").textContent = openPorts.length;
+      document.getElementById("kpiWorkingProxies").textContent = data.length;
+      document.getElementById("tabCountProxies").textContent = data.length;
+      document.getElementById("tabCountPorts").textContent = openPorts.length;
+      document.getElementById("btnOpenCount").textContent = openPorts.length;
+
+      const flappingCount = data.filter(p => p.stability === "flapping").length;
+      document.getElementById("kpiFlappingProxies").textContent = flappingCount;
+
+      const httpCount = data.filter(p => p.type === "http").length;
+      const s5Count = data.filter(p => p.type === "socks5").length;
+      const s4Count = data.filter(p => p.type === "socks4").length;
+      document.getElementById("kpiProtoBreakdown").textContent =
+        `HTTP: ${httpCount} | SOCKS5: ${s5Count} | SOCKS4: ${s4Count}`;
+    }
+
+    // ---------------- START / STOP / DEMO ----------------
+    function getSelectedProtocols() {
+      const protos = [];
+      if (document.getElementById("protoHttp").checked) protos.push("http");
+      if (document.getElementById("protoSocks5").checked) protos.push("socks5");
+      if (document.getElementById("protoSocks4").checked) protos.push("socks4");
+      return protos.length ? protos : ["http", "socks5", "socks4"];
+    }
+
+    async function start() {
+      const targetsText = document.getElementById("input").value.trim();
+      const customPorts = document.getElementById("customPortsOverride").value.trim();
+      const mode = document.getElementById("scanModeSelect").value;
+      const recurringInterval = Number(document.getElementById("recurringInterval").value) || 10;
+      const recurringMaxRounds = Number(document.getElementById("recurringMaxRounds").value) || 0;
+
+      if (rulesQueue.length === 0 && !targetsText) {
+        showToast(currentLang === "fa" ? "⚠️ لطفاً آی‌پی یا رنج وارد کنید." : "⚠️ Please enter an IP or range.");
+        return;
+      }
+
+      data = [];
+      openPorts = [];
+      currentRound = 1;
+      updateCounters();
+      renderProxiesTable();
+      renderOpenPortsTable();
+      document.getElementById("kpiPortChecked").textContent = "0 / 0";
+      document.getElementById("kpiProxyChecked").textContent = "0 / 0";
+      document.getElementById("kpiRoundBadge").textContent = "R #1";
+      document.getElementById("progressBarFill").style.width = "0%";
+
+      const payload = {
+        rules: rulesQueue.length > 0 ? rulesQueue : null,
+        targets: rulesQueue.length === 0 ? targetsText : null,
+        method_id: selectedMethodId,
+        custom_ports: customPorts || null,
+        mode: mode,
+        recurring_interval: recurringInterval,
+        recurring_max_rounds: recurringMaxRounds,
+        port_concurrency: Math.min(256, Math.max(1, Number(document.getElementById("portConcurrency").value) || 128)),
+        proxy_concurrency: Number(document.getElementById("proxyConcurrency").value) || 60,
+        port_timeout: Number(document.getElementById("portTimeout").value) || 1.5,
+        proxy_timeout: Number(document.getElementById("proxyTimeout").value) || 5.0,
+        protocols: getSelectedProtocols(),
+        skip_ssh_banner_ports: document.getElementById("skipSshCheck").checked,
+      };
+
+      try {
+        const res = await apiFetch("/start", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const json = await res.json();
+        if (!res.ok) {
+          showToast("❌ " + (json.detail || "Start Error"));
+          return;
+        }
+        log(`🚀 Scan started (${mode}) — Targets: ${json.count}`);
+        showToast(`🚀 Started (${json.count} targets)`);
+      } catch (err) {
+        log("START Error: " + err.message);
+        showToast("Error: " + err.message);
+      }
+    }
+
+    async function stop() {
+      log("Stopping operation...");
+      try {
+        await apiFetch("/stop", { method: "POST" });
+      } catch (err) {
+        log("STOP Error: " + err.message);
+      }
+    }
+
+    async function testDiscoveredOpenPorts(asRecurring = false) {
+      if (openPorts.length === 0) {
+        showToast(currentLang === "fa" ? "⚠️ هنوز پورت بازی پیدا نشده است." : "⚠️ No open ports found yet.");
+        return;
+      }
+
+      data = [];
+      updateCounters();
+      renderProxiesTable();
+      switchTab("proxies");
+
+      if (asRecurring) {
+        document.getElementById("scanModeSelect").value = "recurring";
+      }
+
+      const targets = openPorts.map(p => p.target);
+      try {
+        const res = await apiFetch("/api/verify-open", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            targets,
+            mode: asRecurring ? "recurring" : "proxy_only",
+            recurring_interval: Number(document.getElementById("recurringInterval").value) || 10,
+            recurring_max_rounds: Number(document.getElementById("recurringMaxRounds").value) || 0,
+            proxy_concurrency: Number(document.getElementById("proxyConcurrency").value) || 60,
+            proxy_timeout: Number(document.getElementById("proxyTimeout").value) || 5.0,
+            protocols: getSelectedProtocols(),
+          }),
+        });
+        const json = await res.json();
+        if (res.ok) {
+          showToast(`⚡ Testing ${json.count} open ports (${json.mode})`);
+        }
+      } catch (err) {
+        log("Verify open ports error: " + err.message);
+      }
+    }
+
+    async function runLocalDemo(recurring = false) {
+      try {
+        const res = await apiFetch("/api/demo/start", { method: "POST" });
+        const json = await res.json();
+        if (!res.ok) {
+          log("Demo servers unavailable: " + (json.detail || res.status));
+        } else if (!json.demo_servers) {
+          log("Demo servers could not bind their ports (already in use?).");
+        }
+      } catch (err) {
+        log("Demo start error: " + err.message);
+      }
+      clearRulesQueue();
+      document.getElementById("input").value = "127.0.0.1";
+      if (methods.some(m => m.id === "method-demo-local")) {
+        selectMethod("method-demo-local");
+      } else {
+        document.getElementById("customPortsOverride").value = "22 80 10800 12222 18080 18081";
+      }
+
+      if (recurring) {
+        document.getElementById("scanModeSelect").value = "recurring";
+        document.getElementById("recurringInterval").value = "4";
+        document.getElementById("recurringMaxRounds").value = "3";
+      } else {
+        document.getElementById("scanModeSelect").value = "pipeline";
+      }
+      onScanModeChange();
+      await start();
+    }
+
+    // ---------------- TABLE RENDERING ----------------
+    function renderProxiesTable() {
+      const tbody = document.getElementById("tbl-body");
+      tbody.innerHTML = "";
+      const filterProto = document.getElementById("filterProto").value;
+      const filterStab = document.getElementById("filterStability").value;
+      const q = document.getElementById("searchBox").value.trim().toLowerCase();
+
+      const filtered = data.filter(p => {
+        if (filterProto !== "all" && p.type !== filterProto) return false;
+        if (filterStab === "stable" && p.stability !== "stable") return false;
+        if (filterStab === "flapping" && p.stability !== "flapping") return false;
+        if (filterStab === "online" && p.online === false) return false;
+        if (q && !p.proxy.toLowerCase().includes(q) && !(p.exit_ip || "").toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="10" class="empty-state">${escapeHtml(t("emptyProxies"))}</td>
+          </tr>
+        `;
+        return;
+      }
+
+      filtered.forEach((p, idx) => {
+        const tr = document.createElement("tr");
+        const badgeClass =
+          p.type === "socks5" ? "badge-socks5" : p.type === "socks4" ? "badge-socks4" : "badge-http";
+
+        const isOnline = p.online !== false;
+        const isChecked = p.checked !== false;
+        const currentBadge = !isChecked
+          ? `<span class="badge badge-unknown">${escapeHtml(t("stateUnchecked"))}</span>`
+          : isOnline
+          ? `<span class="badge badge-stable">${escapeHtml(t("stateOnline"))}</span>`
+          : `<span class="badge badge-down">${escapeHtml(t("stateOffline"))}</span>`;
+
+        const isFlapping = p.stability === "flapping";
+        const stabBadge = isFlapping
+          ? `<span class="badge badge-flapping">${escapeHtml(t("stabFlapping"))} (${p.flaps || 1}x)</span>`
+          : `<span class="badge badge-stable">${escapeHtml(t("stabStable"))}</span>`;
+
+        const hist = Array.isArray(p.history) ? p.history : [true];
+        const dotsHtml = hist
+          .map(up => `<span class="t-dot ${up ? "up" : "down"}" title="${up ? "UP" : "DOWN"}"></span>`)
+          .join("");
+
+        const checksUp = p.checks_up || 1;
+        const checksTotal = p.checks_total || 1;
+        const uptimePct = p.uptime_pct !== undefined ? p.uptime_pct : 100;
+
+        tr.innerHTML = `
+          <td class="mono-cell">${idx + 1}</td>
+          <td class="mono-cell" style="font-weight:700; color:#f8fafc;">${escapeHtml(p.proxy)}</td>
+          <td><span class="badge ${badgeClass}">${escapeHtml(p.type)}</span></td>
+          <td class="mono-cell" style="color:#93c5fd;">${escapeHtml(p.exit_ip || p.ip || "-")}</td>
+          <td>${currentBadge}</td>
+          <td>${stabBadge}</td>
+          <td class="mono-cell">
+            <span>${checksUp}/${checksTotal} (${uptimePct}%)</span>
+            <span class="timeline-dots">${dotsHtml}</span>
+          </td>
+          <td class="mono-cell" style="color:${p.avg < 400 ? "#34d399" : "#fbbf24"}; font-weight:700;">${p.avg} ms</td>
+          <td>${escapeHtml(p.method || "-")}</td>
+          <td>
+            <button class="btn-xs" onclick="copySingleProxy('${p.type}://${p.proxy}')">${escapeHtml(t("btnCopy"))}</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderOpenPortsTable() {
+      const tbody = document.getElementById("open-ports-body");
+      tbody.innerHTML = "";
+      const q = document.getElementById("searchBox").value.trim().toLowerCase();
+
+      const filtered = openPorts.filter(item => {
+        if (q && !item.target.toLowerCase().includes(q) && !(item.service || "").toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="9" class="empty-state">${escapeHtml(t("emptyPorts"))}</td>
+          </tr>
+        `;
+        return;
+      }
+
+      filtered.forEach((item, idx) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td class="mono-cell">${idx + 1}</td>
+          <td class="mono-cell" style="font-weight:700; color:#c4b5fd;">${escapeHtml(item.target)}</td>
+          <td class="mono-cell">${escapeHtml(item.ip)}</td>
+          <td class="mono-cell" style="font-weight:700;">${item.port}</td>
+          <td class="mono-cell" style="color:#34d399;">${item.tcp_ms} ms</td>
+          <td><span class="badge badge-open">${escapeHtml(item.service || "TCP")}</span></td>
+          <td class="mono-cell" style="color:var(--text-muted); max-width:220px; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(item.banner || "-")}</td>
+          <td>${escapeHtml(item.method || "-")}</td>
+          <td>
+            <button class="btn-xs" onclick="copySingleProxy('${item.target}')">${escapeHtml(t("btnCopy"))}</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function onFilterSearch() {
+      renderProxiesTable();
+      renderOpenPortsTable();
+    }
+
+    function sortProxiesByPing() {
+      data.sort((a, b) => (a.avg || 99999) - (b.avg || 99999));
+      renderProxiesTable();
+    }
+
+    // ---------------- TABS ----------------
+    function switchTab(tab) {
+      activeTab = tab;
+      document.getElementById("tabBtnProxies").classList.toggle("active", tab === "proxies");
+      document.getElementById("tabBtnPorts").classList.toggle("active", tab === "ports");
+      document.getElementById("tabBtnLogs").classList.toggle("active", tab === "logs");
+
+      document.getElementById("tabPaneProxies").style.display = tab === "proxies" ? "block" : "none";
+      document.getElementById("tabPanePorts").style.display = tab === "ports" ? "block" : "none";
+      document.getElementById("tabPaneLogs").style.display = tab === "logs" ? "block" : "none";
+    }
+
+    // ---------------- COPY & EXPORT ----------------
+    function copySingleProxy(text) {
+      navigator.clipboard.writeText(text).then(() => {
+        showToast(`📋 ${text}`);
+      });
+    }
+
+    function copyGood(format = "uri") {
+      if (data.length === 0) {
+        showToast("⚠️ 0 proxies");
+        return;
+      }
+      const list = data
+        .map(p => (format === "raw" ? p.proxy : `${p.type}://${p.proxy}`))
+        .join("\n");
+
+      navigator.clipboard.writeText(list).then(() => {
+        showToast(`✅ Copied ${data.length} proxies!`);
+      });
+    }
+
+    function exportCSV() {
+      if (data.length === 0) {
+        showToast("⚠️ No data");
+        return;
+      }
+
+      let csv = "Proxy,Protocol,Exit_IP,Online_Now,Stability,Flaps,Checks_Up,Checks_Total,Uptime_Pct,Avg_Ping_ms,Method\n";
+      data.forEach(p => {
+        csv += `"${p.proxy}","${p.type}","${p.exit_ip || ""}","${p.online !== false}","${p.stability || "stable"}","${p.flaps || 0}","${p.checks_up || 1}","${p.checks_total || 1}","${p.uptime_pct || 100}%","${p.avg}","${p.method || ""}"\n`;
+      });
+
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `verified_proxies_${new Date().toISOString().slice(0, 19).replace(/:/g, "-")}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    // ---------------- INIT ----------------
+    setLanguage(currentLang);
+    fetchMethods();
+    connectWS();
+  </script>
+</body>
+</html>

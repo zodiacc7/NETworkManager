@@ -1,0 +1,16 @@
+[package]
+name = "networkmanager-pro"
+version = "4.0.0"
+edition = "2021"
+description = "NETworkManager Pro - Ultra-Fast Low-RAM Port Scanner & Recurring Proxy Monitor in Rust"
+
+[[bin]]
+name = "NETworkManager-Pro"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

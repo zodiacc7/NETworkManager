@@ -1,0 +1,58 @@
+# Changelog
+
+## Unreleased
+
+## v4.0.0-rc.1 — 2026-12-26
+
+First tagged pre-release: Windows x64 executable built from the tag by GitHub
+Actions, with the fixes below. No project licence has been chosen yet, so this
+build is for evaluation only. See `docs/RELEASE_NOTES_v4.0.0-rc.1.md`.
+
+### Added
+- Committed the reviewed Python and Rust sources (source only; caches, scan
+  output and the prebuilt executable are excluded).
+- `python-version/proto.py`: incremental HTTP response reading with header
+  (8 KiB), body (4 KiB) and deadline limits, chunked/Content-Length handling,
+  and strict SOCKS5/SOCKS4 reply validators.
+- `python-version/monitor.py`: monitoring state machine that never marks an
+  untested target offline and counts each round at most once.
+- `python-version/serve.py`: launcher that defaults to loopback and refuses a
+  non-loopback bind without `NETWORKMANAGER_API_TOKEN`.
+- Optional static API token for REST and WebSocket access, plus a
+  `POST /api/demo/start` endpoint so demo servers can be started explicitly.
+- Tests: 58 pytest cases covering protocol parsing, SOCKS negotiation against
+  fake local servers, monitoring semantics, API limits/auth and an end-to-end
+  loopback scan (including stop/cancellation).
+- CI: Python 3.11/3.12/3.13 matrix, Windows Rust `cargo test` + release build,
+  repository-hygiene job, release workflow with SHA-256 checksums.
+- `benchmarks/bench_target_stream.py` with a documented methodology.
+- `docs/ARCHITECTURE.md`, `docs/SECURITY.md`, `docs/DEPENDENCIES.md`.
+
+### Changed
+- HTTP proxy verification no longer trusts a single `read()`; responses are
+  reassembled incrementally (both implementations).
+- SOCKS5 now requires the server to select "no authentication" (0x00) and
+  validates `RSV`/`ATYP`; SOCKS4 requires `VN=0x00`.
+- WebSocket fan-out is bounded per client (256 events, oldest dropped, drops
+  counted in `/api/state`); the dashboard coalesces table renders to stay
+  responsive under heavy event streams.
+- Pipeline shutdown is cancellation-aware: bounded queue puts, stop checks,
+  task cleanup in `finally`, and a 3 s grace period before cancellation.
+- Requests are validated and capped: mode/protocol enums, ≤ 50 rules,
+  64 KiB target text, 2 KiB port spec, `NETWORKMANAGER_MAX_TARGETS` (default
+  2,000,000).
+- CORS restricted to explicit local origins with credentials disabled;
+  `aiohttp`/`aiohttp-socks` removed from the requirements (never imported).
+- Demo servers are opt-in for the web dashboard.
+- Desktop UI queue no longer raises `queue.Full` inside the scan coroutine;
+  the oldest event is evicted and drops are counted.
+
+### Fixed
+- Deadlock risk when a stop request arrived while a producer was blocked on a
+  full stage-1 queue.
+- Double-counting of failures for proxies that were both checked and listed as
+  "not open" in the same recurring round (Python and Rust).
+- Duplicate `stop_event`/task races between `/start`, `/api/verify-open` and
+  `/stop` (stop now awaits the runner).
+- Deprecated `@app.on_event("startup")` replaced with a lifespan context that
+  also closes demo servers and cancels a running scan on shutdown.

@@ -1,0 +1,42 @@
+[
+  {
+    "id": "method-1",
+    "name": "متود ۱ - تک پورت SSH (22)",
+    "name_en": "Method 1 - Single SSH Port (22)",
+    "ports": "22",
+    "description": "اسکن سریع پورت ۲۲",
+    "description_en": "Quick scan for port 22"
+  },
+  {
+    "id": "method-2",
+    "name": "متود ۲ - پورت‌های وب و SSH (22 443 80)",
+    "name_en": "Method 2 - Web & SSH (22 443 80)",
+    "ports": "22 443 80",
+    "description": "پورت‌های کلیدی 22، 443 و 80",
+    "description_en": "Core ports 22, 443, and 80"
+  },
+  {
+    "id": "method-3",
+    "name": "متود ۳ - رنج پورت ۱ تا ۱۰۰۰",
+    "name_en": "Method 3 - Port Range 1-1000",
+    "ports": "1-1000",
+    "description": "اسکن کامل پورت‌های ۱ تا ۱۰۰۰",
+    "description_en": "Full scan of ports 1-1000"
+  },
+  {
+    "id": "method-proxy-common",
+    "name": "متود ۴ - پورت‌های رایج پراکسی (HTTP/SOCKS)",
+    "name_en": "Method 4 - Common Proxy Ports",
+    "ports": "80 81 443 1080 1081 10808 10809 2080 3128 7890 8000 8080 8081 8118 8443 8888 9050 9150",
+    "description": "پرتکرارترین پورت‌های پراکسی HTTP و SOCKS",
+    "description_en": "Most frequent HTTP & SOCKS proxy ports"
+  },
+  {
+    "id": "method-demo-local",
+    "name": "متود تست دمو محلی (پایدار + نوسانی)",
+    "name_en": "Local Demo Method (Stable + Flapping)",
+    "ports": "22 80 10800 12222 18080 18081",
+    "description": "تست سرورهای شبیه‌ساز روی 127.0.0.1",
+    "description_en": "Tests local demo servers on 127.0.0.1"
+  }
+]

@@ -52,7 +52,7 @@
       portCount = 0; proxyCount = 0;
       $("live-port-results").innerHTML = '<tr><td colspan="5" class="empty-row">در انتظار نتایج زنده…</td></tr>';
       $("live-proxy-results").innerHTML = '<tr><td colspan="6" class="empty-row">در انتظار پروکسی‌های تأییدشده…</td></tr>';
-      $("live-count").textContent = "۰ نتیجه"; $("proxy-count").textContent = "۰ پروکسی";
+      $("live-count").textContent = "۰ نتیجه"; $("proxy-count").textContent = "۰ پروکسی"; $("results-port-count").textContent = "۰ نتیجه"; $("proxy-count-page").textContent = "۰ پروکسی";
       setRunning(true, message);
       showView("scanner");
     } catch (error) {
@@ -69,7 +69,7 @@
   });
 
   function addPort(p) {
-    if (portCount === 0) $("live-port-results").innerHTML = "";
+    if (portCount === 0) { $("live-port-results").innerHTML = ""; $("results-port-rows").innerHTML = ""; }
     portCount++;
     const tr = document.createElement("tr");
     [p.ip, p.port, p.service, (p.latencyMs ?? 0) + " ms", p.banner || "—"].forEach((value, i) => {
@@ -78,11 +78,13 @@
       tr.appendChild(td);
     });
     $("live-port-results").prepend(tr);
+    $("results-port-rows").prepend(tr.cloneNode(true));
     $("live-count").textContent = portCount.toLocaleString("fa-IR") + " نتیجه";
+    $("results-port-count").textContent = portCount.toLocaleString("fa-IR") + " نتیجه";
     $("stat-open").textContent = portCount.toLocaleString("en-US");
   }
   function addProxy(p) {
-    if (proxyCount === 0) $("live-proxy-results").innerHTML = "";
+    if (proxyCount === 0) { $("live-proxy-results").innerHTML = ""; $("proxy-page-results").innerHTML = ""; $("results-proxy-rows").innerHTML = ""; }
     proxyCount++;
     const tr = document.createElement("tr");
     const values = [p.ip + ":" + p.port, p.protocol, p.exitIp || "—", (p.latencyMs ?? 0) + " ms", (p.uptimePct ?? 0) + "%", p.online ? "فعال" : "غیرفعال"];
@@ -93,7 +95,10 @@
       tr.appendChild(td);
     });
     $("live-proxy-results").prepend(tr);
+    $("proxy-page-results").prepend(tr.cloneNode(true));
+    $("results-proxy-rows").prepend(tr.cloneNode(true));
     $("proxy-count").textContent = proxyCount.toLocaleString("fa-IR") + " پروکسی";
+    $("proxy-count-page").textContent = proxyCount.toLocaleString("fa-IR") + " پروکسی";
     $("stat-proxies").textContent = proxyCount.toLocaleString("en-US");
   }
   function onScanEvent(payload) {

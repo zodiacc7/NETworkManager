@@ -64,7 +64,12 @@
     while ((node = walker.nextNode())) {
       if (!originalText.has(node)) originalText.set(node, node.nodeValue);
       const raw = originalText.get(node), key = raw.trim();
-      node.nodeValue = translations[key] ? raw.replace(key, translations[key]) : raw;
+      if (language === "en") {
+        node.nodeValue = translations[key] ? raw.replace(key, translations[key]) : raw;
+      } else {
+        const fa = Object.keys(translations).find(source => translations[source] === key && source !== key);
+        node.nodeValue = fa ? raw.replace(key, fa) : raw;
+      }
     }
     document.documentElement.lang = language;
     document.documentElement.dir = language === "fa" ? "rtl" : "ltr";

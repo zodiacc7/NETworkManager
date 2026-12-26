@@ -42,7 +42,6 @@ public sealed class ScanPipeline
         CancellationToken cancellationToken = default)
     {
         var totalRounds = options.Mode == ScanModeKind.Recurring ? options.MaxRounds : 1;
-        var proxyGate = new SemaphoreSlim(Math.Clamp(options.ProxyConcurrency, 1, 500));
 
         // Remembered protocol per endpoint: a SOCKS5 port that answered before is offered SOCKS5 first.
         var preferred = new ConcurrentDictionary<string, ProxyProtocol>(StringComparer.OrdinalIgnoreCase);
@@ -179,7 +178,6 @@ public sealed class ScanPipeline
         }
         finally
         {
-            proxyGate.Dispose();
         }
     }
 

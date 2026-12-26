@@ -9,6 +9,7 @@ use tauri::{Emitter, State};
 #[derive(Default)]
 struct AppState {
     active_stop: Mutex<Option<Arc<AtomicBool>>>,
+    running: AtomicBool,
 }
 
 #[derive(Deserialize)]
@@ -43,13 +44,16 @@ fn default_interval() -> u32 { 10 }
 fn default_true() -> bool { true }
 
 #[tauri::command]
-fn start_scan(request: ScanRequest, app: tauri::AppHandle, state: State<'_, AppState>) -> Result<String, String> {
+fn start_scan(
+    request: ScanRequest,
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+) -> Result<String, String> {
     if request.targets.trim().is_empty() {
-        return Err("حداقل یک IP، دامنه یا محدوده هدف وارد کنید.".into());
+        return Err("Enter at least one target IP, hostname, or range.".into());
     }
-    let mut active = state.active_stop.lock().map_err(|_| "وضعیت اسکن در دسترس نیست.")?;
-    if active.as_ref().is_some_and(|flag| !flag.load(Ordering::Relaxed)) {
-        return Err("یک اسکن در حال اجراست؛ ابتدا آن را متوقف کنید.".into());
+    if state.running.load(Ordering::Acquire) {
+        return Err("A scan is already running. Stop it before starting another.".into());
     }
 
     let mode = match request.mode.as_str() {
@@ -75,10 +79,17 @@ fn start_scan(request: ScanRequest, app: tauri::AppHandle, state: State<'_, AppS
     };
 
     let stop = Arc::new(AtomicBool::new(false));
-    *active = Some(Arc::clone(&stop));
-    drop(active);
+    {
+        let mut active = state.active_stop.lock()
+            .map_err(|_| "Scan state is unavailable.".to_string())?;
+        if state.running.swap(true, Ordering::AcqRel) {
+            return Err("A scan is already running.".into());
+        }
+        *active = Some(Arc::clone(&stop));
+    }
 
     let app_handle = app.clone();
+    let running = state.running.clone();
     thread::spawn(move || {
         let (tx, rx) = mpsc::channel();
         let worker_stop = Arc::clone(&stop);
@@ -91,20 +102,30 @@ fn start_scan(request: ScanRequest, app: tauri::AppHandle, state: State<'_, AppS
             if finished { break; }
         }
         let _ = worker.join();
-        stop.store(true, Ordering::Relaxed);
+        stop.store(true, Ordering::Release);
+        running.store(false, Ordering::Release);
     });
-    Ok("اسکن در پس‌زمینه آغاز شد.".into())
+    Ok("Scan started in the background.".into())
 }
 
 #[tauri::command]
 fn stop_scan(state: State<'_, AppState>) -> Result<String, String> {
-    let active = state.active_stop.lock().map_err(|_| "وضعیت اسکن در دسترس نیست.")?;
-    if let Some(flag) = active.as_ref() {
-        flag.store(true, Ordering::Relaxed);
-        Ok("درخواست توقف اسکن ارسال شد.".into())
-    } else {
-        Ok("اسکن فعالی وجود ندارد.".into())
+    if !state.running.load(Ordering::Acquire) {
+        return Ok("No scan is currently running.".into());
     }
+    let active = state.active_stop.lock()
+        .map_err(|_| "Scan state is unavailable.".to_string())?;
+    if let Some(flag) = active.as_ref() {
+        flag.store(true, Ordering::Release);
+        Ok("Stop requested. Waiting for active network operations to finish.".into())
+    } else {
+        Err("The active scan control is unavailable.".into())
+    }
+}
+
+#[tauri::command]
+fn scan_status(state: State<'_, AppState>) -> bool {
+    state.running.load(Ordering::Acquire)
 }
 
 #[tauri::command]
@@ -139,7 +160,7 @@ fn event_to_json(event: UiEvent) -> Value {
 pub fn run() {
     tauri::Builder::default()
         .manage(AppState::default())
-        .invoke_handler(tauri::generate_handler![start_scan, stop_scan, get_methods])
+        .invoke_handler(tauri::generate_handler![start_scan, stop_scan, scan_status, get_methods])
         .run(tauri::generate_context!())
         .expect("failed to launch NETworkManager Pro desktop UI");
 }

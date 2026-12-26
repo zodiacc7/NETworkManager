@@ -39,7 +39,7 @@
     "آدرس":"Address","پروتکل":"Protocol","IP خروجی":"Exit IP","تأخیر":"Latency","آپ‌تایم":"Uptime",
     "قطع/وصل":"Flaps","بنر":"Banner","وضعیت عملیات":"Operation status"
   };
-  let language = "fa", portCount = 0, proxyCount = 0, scanRunning = false, listenerReady = false;
+  let language = "fa", portCount = 0, proxyCount = 0, scanRunning = false, listenerReady = false;\n  const originalText = new Map();
   const invoke = window.__TAURI__?.core?.invoke;
   const listen = window.__TAURI__?.event?.listen;
 

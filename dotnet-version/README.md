@@ -21,6 +21,14 @@ Target input accepts a hostname, an IP, an explicit `host:port` (that port wins)
 comma-separated, with `#` comments — the same grammar as the Python edition's target box. What the
 Windows app does not carry over yet is the terminal/Tk front-end and the mitmproxy-style listener.
 
+## Why an event handler can crash the whole window
+
+WPF fires `TextChanged` and `SelectionChanged` while the XAML is still being parsed: setting
+`Text="80,443"` on the port box runs `PortsBox_Changed` at a moment when the `PortsCount`
+`TextBlock` further down the file has not been created yet. Every handler wired in the markup
+therefore starts with `if (!_uiReady) return;`, and the shared refresh methods also null-check the
+element they write to. The CI smoke test below is what keeps that rule from regressing.
+
 ## Windows x64 packages
 
 Each package ships with a `README.txt` next to the exe. If `NETworkManager.exe` opens nothing at

@@ -44,6 +44,18 @@
 - Preferences are loaded at start and saved on change (`Services/AppSettings.cs`).
 
 ### Fixed (.NET/WPF edition)
+- **Startup crash fixed — the app used to exit without ever showing a window.** WPF raises
+  `TextChanged` / `SelectionChanged` *while it is still parsing* the window, so the initial
+  `Text="80,443,..."` on the port box fired `UpdatePortsCount()` before the `PortsCount` element
+  existed (NullReferenceException inside `InitializeComponent`). Every XAML-time handler now returns
+  early until the window is built, the refresh helpers null-check their targets, and
+  `OnClosing` can no longer throw a second time when construction failed. The same class of failure
+  is now impossible to miss: `startup.log` records each stage and a dialog names the file.
+- `OnClosing` runs its cancellation and settings save inside try/finally, and `_monitorTimer` is a
+  field initializer, so closing a half-built window is safe.
+- `.github/workflows/dotnet-ci.yml` gained a smoke test that runs the published self-contained exe
+  with `NETWORKMANAGER_SMOKE_EXIT_MS` set: the window must construct itself, log
+  `smoke: constructed`, and close — so a compile-clean-but-dead-on-arrival build fails CI.
 - The application now reports why it could not open: `App` builds the main window itself (no
   `StartupUri`), catches construction failures, and every launch plus unhandled exception (UI
   thread, AppDomain, unobserved task) is appended to `%APPDATA%\NETworkManager\startup.log`

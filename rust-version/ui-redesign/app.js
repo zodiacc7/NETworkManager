@@ -57,6 +57,9 @@
     "RUST SCAN ENGINE":"موتور اسکن Rust","LIVE RESULTS":"نتایج زنده","PROXY MONITOR":"پایش پروکسی",
     "LIVE PROXY MONITOR":"پایش زنده پروکسی","OPEN PORT DISCOVERY":"شناسایی پورت‌های باز",
     "VERIFIED PROXIES":"پروکسی‌های تأییدشده","NETWORK TOOLS":"ابزارهای شبکه"
+,
+
+    "۰ نتیجه":"0 results","۰ پروکسی":"0 proxies","هنوز پروکسی‌ای ثبت نشده است.":"No proxies recorded yet."
 
   };
   let language = "fa", portCount = 0, proxyCount = 0, scanRunning = false, listenerReady = false;
@@ -160,7 +163,7 @@
   function countText(n, kind) {
     return language === "fa"
       ? n.toLocaleString("fa-IR") + (kind === "proxy" ? " پروکسی" : " نتیجه")
-      : n.toLocaleString("en-US") + (kind === "proxy" ? (n === 1 ? " proxy" : " proxies") : (n === 1 ? " result" : " results"));
+      : n.toLocaleString(language === "fa" ? "fa-IR" : "en-US") + (kind === "proxy" ? (n === 1 ? " proxy" : " proxies") : (n === 1 ? " result" : " results"));
   }
   async function startScan(quick) {
     if (!invoke) {
@@ -215,7 +218,7 @@
     if (isNew) portCount++;
     $("live-count").textContent = countText(portCount, "result");
     $("results-port-count").textContent = countText(portCount, "result");
-    $("stat-open").textContent = portCount.toLocaleString("en-US");
+    $("stat-open").textContent = portCount.toLocaleString(language === "fa" ? "fa-IR" : "en-US");
   }
   function addProxy(p) {
     const key = p.ip + ":" + p.port;
@@ -242,7 +245,7 @@
     if (isNew) proxyCount++;
     $("proxy-count").textContent = countText(proxyCount, "proxy");
     $("proxy-count-page").textContent = countText(proxyCount, "proxy");
-    $("stat-proxies").textContent = proxyCount.toLocaleString("en-US");
+    $("stat-proxies").textContent = proxyCount.toLocaleString(language === "fa" ? "fa-IR" : "en-US");
   }
   function localizeEngineMessage(message) {
     if (language !== "fa") return message;
@@ -276,9 +279,9 @@
       case "openPort": addPort(payload); break;
       case "proxy": addProxy(payload); break;
       case "counters":
-        $("stat-checked").textContent = Number(payload.checked).toLocaleString("en-US");
-        $("stat-open").textContent = Number(payload.open).toLocaleString("en-US");
-        $("stat-proxies").textContent = Number(payload.proxies).toLocaleString("en-US");
+        $("stat-checked").textContent = Number(payload.checked).toLocaleString(language === "fa" ? "fa-IR" : "en-US");
+        $("stat-open").textContent = Number(payload.open).toLocaleString(language === "fa" ? "fa-IR" : "en-US");
+        $("stat-proxies").textContent = Number(payload.proxies).toLocaleString(language === "fa" ? "fa-IR" : "en-US");
         break;
       case "finished":
         setRunning(false, tr("اسکن به پایان رسید.", "Scan finished."));

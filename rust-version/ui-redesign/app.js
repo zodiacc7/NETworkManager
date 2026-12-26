@@ -177,11 +177,12 @@
     setRunning(true, tr("در حال راه‌اندازی اسکن…", "Starting scan…"));
     showView("scanner");
     try {
-      const message = await invoke("start_scan", { request: req });
-      $("engine-status").textContent = message;
+      await invoke("start_scan", { request: req });
+      $("engine-status").textContent = tr("اسکن با موفقیت آغاز شد.", "Scan started successfully.");
     } catch (error) {
-      setRunning(false, String(error));
-      $("scan-hint").textContent = String(error);
+      const message = localizeError(error);
+      setRunning(false, message);
+      $("scan-hint").textContent = message;
     }
   }
   $("start-quick").addEventListener("click", () => startScan(true));
@@ -192,7 +193,7 @@
     $("engine-status").textContent = tr("درخواست توقف ارسال شد؛ منتظر پایان عملیات شبکه هستیم…", "Stop requested; waiting for active network operations…");
     try { await invoke("stop_scan"); }
     catch (error) {
-      $("engine-status").textContent = String(error);
+      $("engine-status").textContent = localizeError(error);
       $("stop-scan").disabled = false;
     }
   });
@@ -243,10 +244,31 @@
     $("proxy-count-page").textContent = countText(proxyCount, "proxy");
     $("stat-proxies").textContent = proxyCount.toLocaleString("en-US");
   }
+  function localizeEngineMessage(message) {
+    if (language !== "fa") return message;
+    let m = message.match(/^\[Round #(\d+)\] Scanning ([\d,]+) target ports\.\.\.$/);
+    if (m) return "دور " + m[1] + ": در حال اسکن " + m[2] + " پورت هدف…";
+    m = message.match(/^🔄 Round #(\d+) finished — Next Round #(\d+) in (\d+)s\.\.\. \(Proxies: (\d+) \| Flapping: (\d+)\)$/);
+    if (m) return "دور " + m[1] + " پایان یافت؛ دور " + m[2] + " تا " + m[3] + " ثانیه دیگر آغاز می‌شود (پروکسی: " + m[4] + "، ناپایدار: " + m[5] + ")";
+    m = message.match(/^✅ Finished! Open Ports: (\d+) \| Verified Proxies: (\d+) \| Flapping: (\d+) \(Saved in \/output\)$/);
+    if (m) return "پایان اسکن؛ پورت باز: " + m[1] + "، پروکسی تأییدشده: " + m[2] + "، ناپایدار: " + m[3] + " (ذخیره در output)";
+    return message;
+  }
+  function localizeError(error) {
+    const message = String(error);
+    const known = {
+      "Enter at least one target IP, hostname, or range.": "حداقل یک IP، نام میزبان یا محدوده وارد کنید.",
+      "A scan is already running. Stop it before starting another.": "یک اسکن در حال اجراست؛ ابتدا آن را متوقف کنید.",
+      "A scan is already running.": "یک اسکن در حال اجراست.",
+      "Scan state is unavailable.": "وضعیت اسکن در دسترس نیست."
+    };
+    return language === "fa" ? (known[message] || message) : message;
+  }
+
   function onScanEvent(payload) {
     switch (payload.type) {
       case "status":
-        $("engine-status").textContent = payload.message;
+        $("engine-status").textContent = localizeEngineMessage(payload.message);
         break;
       case "progress":
         $("scan-progress").style.width = Math.max(0, Math.min(100, payload.percent)) + "%";

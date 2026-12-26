@@ -6,8 +6,13 @@
              ShutdownMode="OnMainWindowClose">
   <Application.Resources>
     <ResourceDictionary>
+      <!-- Index 0 is the palette and gets swapped by ThemeManager when the user changes the
+           theme; index 1 receives the accent override; Controls.xaml stays last so its styles
+           are never re-parsed. Styles use DynamicResource for colours, which is what makes the
+           change visible in already-rendered windows. -->
       <ResourceDictionary.MergedDictionaries>
-        <ResourceDictionary Source="Themes/Dark.xaml" />
+        <ResourceDictionary Source="Themes/Palette.Dark.xaml" />
+        <ResourceDictionary Source="Themes/Controls.xaml" />
       </ResourceDictionary.MergedDictionaries>
 
       <!-- Value converters must live outside the merged theme dictionary so the theme

@@ -4,6 +4,27 @@ using System.Windows.Data;
 namespace NETworkManager.Converters;
 
 /// <summary>
+/// Single source of truth for the active UI language. The converters are instantiated once in
+/// App.xaml, so they cannot carry per-instance state; a shared flag also lets formatting helpers
+/// (digit rendering) agree with the label translation.
+/// </summary>
+public static class Locale
+{
+    private static bool _persian;
+
+    public static bool Persian
+    {
+        get => _persian;
+        set
+        {
+            _persian = value;
+            StatusTextConverter.Persian = value;
+            ServiceTextConverter.Persian = value;
+        }
+    }
+}
+
+/// <summary>
 /// The scanner always reports status/service names in invariant English (that is what the CSV
 /// export and the DataTriggers rely on). The grid shows a localized label on top of it, so the
 /// raw value stays machine readable while the Persian UI reads naturally.

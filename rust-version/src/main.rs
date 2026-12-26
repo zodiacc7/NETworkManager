@@ -14,6 +14,6 @@ fn main() -> eframe::Result<()> {
     eframe::run_native(
         "NETworkManager Pro",
         options,
-        Box::new(|cc| Box::new(egui_app::NetworkManagerApp::new(cc))),
+        Box::new(|cc| Ok(Box::new(egui_app::NetworkManagerApp::new(cc)))),
     )
 }

@@ -89,7 +89,7 @@ public sealed class ScanPipeline
 
                                 if (verdict is null)
                                 {
-                                    if (probe.Status == "Open") preferred.TryRemove(key, out _);
+                                    if (probe.Status == "Open") preferred.TryRemove(key, out var removedProtocol);
                                     continue;
                                 }
 

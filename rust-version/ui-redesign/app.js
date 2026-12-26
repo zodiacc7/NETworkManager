@@ -50,6 +50,13 @@
     "تعداد دورها (۰ = نامحدود)":"Rounds (0 = unlimited)","فعال":"Online","غیرفعال":"Offline",
     "۶٫۷٪ از کل بررسی‌ها":"6.7% of all checks","رابط کاربری پیشنهادی برای نسخه Rust":"Rust desktop interface",
     "پیش‌نمایش مرورگر؛ برای اسکن واقعی برنامه دسکتاپ را اجرا کنید.":"Browser preview only. Launch the desktop app for real scans."
+,
+
+    "NETWORK INTELLIGENCE / DESKTOP":"هوشمندی شبکه / دسکتاپ","PRO · NETWORK TOOLS":"ابزارهای شبکه حرفه‌ای",
+    "QUICK ACTION":"اقدام سریع","RECENT ACTIVITY":"فعالیت اخیر","LIVE SNAPSHOT":"نمای زنده",
+    "RUST SCAN ENGINE":"موتور اسکن Rust","LIVE RESULTS":"نتایج زنده","PROXY MONITOR":"پایش پروکسی",
+    "LIVE PROXY MONITOR":"پایش زنده پروکسی","OPEN PORT DISCOVERY":"شناسایی پورت‌های باز",
+    "VERIFIED PROXIES":"پروکسی‌های تأییدشده","NETWORK TOOLS":"ابزارهای شبکه"
 
   };
   let language = "fa", portCount = 0, proxyCount = 0, scanRunning = false, listenerReady = false;
@@ -79,6 +86,17 @@
     $("theme-toggle").title = tr("تغییر پوسته", "Toggle theme");
     $("target").placeholder = tr("برای مثال 192.168.1.1", "e.g. 192.168.1.1");
     $("scan-targets").placeholder = "192.168.1.1\n192.168.1.0/24\nexample.com";
+    const modeLabels = {
+      smart: tr("اسکن هوشمند + بررسی پروکسی", "Smart scan + proxy verification"),
+      ports: tr("فقط اسکن پورت", "Port scan only"),
+      proxy: tr("فقط بررسی پروکسی", "Proxy verification only"),
+      recurring: tr("مانیتورینگ تکرارشونده", "Recurring monitor")
+    };
+    ["quick-mode", "scan-mode"].forEach(id => {
+      Array.from($(id).options).forEach(option => {
+        if (modeLabels[option.value]) option.textContent = modeLabels[option.value];
+      });
+    });
     $("page-title").textContent = views[currentView][language === "fa" ? 0 : 1];
   }
   let currentView = "overview";

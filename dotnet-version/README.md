@@ -10,11 +10,18 @@ A new native Windows desktop implementation built with C# and WPF, taking archit
 
 This is the foundation, not feature parity with the Python edition yet. SOCKS4/5 and HTTP proxy protocol verification, CIDR/range input, monitoring, history and richer diagnostics are planned for subsequent alpha iterations.
 
-## Build (Windows)
-```powershell
-dotnet build dotnet-version/NETworkManager/NETworkManager.csproj -c Release
-dotnet run --project dotnet-version/NETworkManager
-dotnet publish dotnet-version/NETworkManager/NETworkManager.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o artifacts
-```
+## Windows x64 packages
+
+GitHub Actions builds two separate packages:
+
+1. **Framework-dependent (smaller):** requires the .NET 10 Desktop Runtime to be installed on the target Windows PC.
+2. **Self-contained (standalone):** includes the .NET runtime and does not require a separate .NET installation; its download is larger.
+
+Both are published as single-file Release builds. Download the matching artifact from the successful [.NET Windows CI workflow run](https://github.com/zodiacc7/NETworkManager/actions/workflows/dotnet-ci.yml).
+
+## Build locally (Windows)
+
+- Smaller package: `dotnet publish dotnet-version/NETworkManager/NETworkManager.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -o artifacts/framework-dependent`
+- Standalone package: `dotnet publish dotnet-version/NETworkManager/NETworkManager.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o artifacts/self-contained`
 
 Only scan systems you own or are explicitly authorized to assess.

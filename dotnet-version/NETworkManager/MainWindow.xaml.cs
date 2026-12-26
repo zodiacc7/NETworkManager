@@ -34,6 +34,7 @@ public partial class MainWindow : Window
     private AppSettings _settings = AppSettings.Load();
     private CancellationTokenSource? _scanCts;
     private CancellationTokenSource? _toolCts;
+    private CancellationTokenSource? _monitorCts;
     private TimeSpan _elapsed;
     private int _checked, _open, _targets, _total;
     private bool _isPersian;
@@ -1087,7 +1088,7 @@ public partial class MainWindow : Window
 
     private async void MonitorStart_Click(object sender, RoutedEventArgs e)
     {
-        if (_monitorTimer.IsEnabled) return;
+        if (_monitorTimer.IsEnabled || _watchBusy) return;
 
         if (PortSpec.Validate(MonitorPortsBox.Text) is { Length: > 0 }) return;
         _watchHosts = MethodStore.SplitTargets(MonitorTargetsBox.Text).ToArray();
@@ -1106,12 +1107,33 @@ public partial class MainWindow : Window
         RefreshMonitorState();
         HideNotice();
 
-        await RunMonitorPassAsync(seed: true);
-        _monitorTimer.Interval = TimeSpan.FromSeconds(SelectedInterval());
-        _monitorTimer.Start();
+        var monitorCts = new CancellationTokenSource();
+        _monitorCts = monitorCts;
+        _watchBusy = true;
+        try
+        {
+            await RunMonitorPassAsync(seed: true, monitorCts.Token);
+            if (monitorCts.IsCancellationRequested || !ReferenceEquals(_monitorCts, monitorCts)) return;
 
-        ShowNotice(T($"پایش فعال شد: {_watchHosts.Length} میزبان × {_watchPorts.Length} پورت.",
-                     $"Monitoring started: {_watchHosts.Length} hosts × {_watchPorts.Length} ports."), NoticeKind.Info);
+            _monitorTimer.Interval = TimeSpan.FromSeconds(SelectedInterval());
+            _monitorTimer.Start();
+            ShowNotice(T($"پایش فعال شد: {_watchHosts.Length} میزبان × {_watchPorts.Length} پورت.",
+                         $"Monitoring started: {_watchHosts.Length} hosts × {_watchPorts.Length} ports."), NoticeKind.Info);
+        }
+        catch (OperationCanceledException) when (monitorCts.IsCancellationRequested)
+        {
+            // Stop was requested while the initial baseline was being collected.
+        }
+        catch (Exception ex)
+        {
+            StopMonitor(notice: false);
+            ShowNotice(T($"خطا در شروع پایش: {ex.Message}", $"Could not start monitor: {ex.Message}"), NoticeKind.Error);
+        }
+        finally
+        {
+            _watchBusy = false;
+            if (monitorCts.IsCancellationRequested) monitorCts.Dispose();
+        }
     }
 
     private void MonitorStop_Click(object sender, RoutedEventArgs e) => StopMonitor(notice: true);
@@ -1119,6 +1141,10 @@ public partial class MainWindow : Window
     private void StopMonitor(bool notice)
     {
         _monitorTimer.Stop();
+        var monitorCts = _monitorCts;
+        _monitorCts = null;
+        monitorCts?.Cancel();
+        if (!_watchBusy) monitorCts?.Dispose();
         SetMonitorRunning(false);
         if (notice && _watchHosts.Length > 0)
             ShowNotice(T($"پایش متوقف شد — {_watchChanges} تغییر ثبت شد.", $"Monitoring stopped — {_watchChanges} changes recorded."), NoticeKind.Info);
@@ -1137,11 +1163,16 @@ public partial class MainWindow : Window
 
     private async void Monitor_Tick(object? sender, EventArgs e)
     {
-        if (_watchBusy) return;
+        var monitorCts = _monitorCts;
+        if (_watchBusy || monitorCts is null || monitorCts.IsCancellationRequested) return;
         _watchBusy = true;
         try
         {
-            await RunMonitorPassAsync(seed: false);
+            await RunMonitorPassAsync(seed: false, monitorCts.Token);
+        }
+        catch (OperationCanceledException) when (monitorCts.IsCancellationRequested)
+        {
+            // Stop was requested while this monitoring round was in progress.
         }
         catch (Exception ex)
         {
@@ -1150,17 +1181,19 @@ public partial class MainWindow : Window
         finally
         {
             _watchBusy = false;
+            if (monitorCts.IsCancellationRequested) monitorCts.Dispose();
         }
     }
 
-    private async Task RunMonitorPassAsync(bool seed)
+    private async Task RunMonitorPassAsync(bool seed, CancellationToken cancellationToken)
     {
         var results = new List<ScanResult>();
         var gate = new object();
 
         await _monitorEngine.RunAsync(_watchHosts, _watchPorts, 48, _settings.TimeoutMs,
             result => { lock (gate) results.Add(result); return Task.CompletedTask; },
-            CancellationToken.None);
+            cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
 
         var open = new HashSet<(string Host, int Port)>(results
             .Where(r => r.Status == "Open")
@@ -2131,6 +2164,9 @@ public partial class MainWindow : Window
         finally
         {
             _monitorTimer.Stop();
+            _monitorCts?.Cancel();
+            _monitorCts?.Dispose();
+            _monitorCts = null;
             _elapsedTimer.Stop();
             _noticeTimer.Stop();
             _clearArmTimer.Stop();

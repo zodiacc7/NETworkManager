@@ -45,7 +45,7 @@ public static class NetworkTools
         for (var i = 0; i < count; i++)
         {
             ct.ThrowIfCancellationRequested();
-            var reply = await ping.SendPingAsync(host, timeoutMs);
+            var reply = await ping.SendPingAsync(host, timeout, buffer, null, ct);
             if (reply.Status == IPStatus.Success)
             {
                 replies++;
@@ -87,12 +87,13 @@ public static class NetworkTools
 
         using var ping = new Ping();
         var buffer = Encoding.UTF8.GetBytes(new string('*', 24));
+        var timeout = TimeSpan.FromMilliseconds(Math.Clamp(timeoutMs, 100, 30_000));
 
         for (var ttl = 1; ttl <= maxHops; ttl++)
         {
             ct.ThrowIfCancellationRequested();
             var options = new PingOptions(ttl, true);
-            var reply = await ping.SendPingAsync(endpoint, buffer, options, timeoutMs);
+            var reply = await ping.SendPingAsync(endpoint, timeout, buffer, options, ct);
 
             string hop;
             if (reply.Address is not null && reply.Status != IPStatus.TimedOut)
@@ -138,7 +139,7 @@ public static class NetworkTools
             ct.ThrowIfCancellationRequested();
             try
             {
-                var entry = await Dns.GetHostEntryAsync(ip, ct);
+                var entry = await Dns.GetHostEntryAsync(ip.ToString(), ct);
                 log.Report($"  PTR      {entry.HostName}");
                 foreach (var alias in entry.Aliases) log.Report($"  alias    {alias}");
             }
@@ -172,7 +173,7 @@ public static class NetworkTools
             var properties = nic.GetIPProperties();
             var ipv4 = properties.UnicastAddresses
                 .Where(a => a.Address.AddressFamily == AddressFamily.InterNetwork)
-                .Select(a => a.Prefix.Length > 0 ? $"{a.Address}/{a.Prefix}" : a.Address.ToString())
+                .Select(a => a.PrefixLength > 0 ? $"{a.Address}/{a.PrefixLength}" : $"{a.Address} ({a.IPv4Mask})")
                 .ToArray();
             var ipv6 = properties.UnicastAddresses
                 .Where(a => a.Address.AddressFamily == AddressFamily.InterNetworkV6)
@@ -183,13 +184,13 @@ public static class NetworkTools
                 .Select(g => g.Address.ToString())
                 .Where(g => !string.IsNullOrEmpty(g))
                 .ToArray();
-            var dns = properties.DnsServers.Select(s => s.Address.ToString()).ToArray();
+            var dns = properties.DnsAddresses.Select(s => s.Address.ToString()).ToArray();
             var mac = nic.GetPhysicalAddress().ToString();
 
             log.Report($"{nic.Name}  [{nic.OperationalStatus}]  {nic.NetworkInterfaceType}");
             log.Report($"  description {nic.Description}");
             if (nic.OperationalStatus != OperationalStatus.Down && nic.Speed > 0)
-                log.Report($"  link speed  {FormatSpeed(nic.Speed)}   mtu {nic.MtuSize}");
+                log.Report($"  link speed  {FormatSpeed(nic.Speed)}");
             log.Report($"  mac         {(mac.Length == 0 ? "—" : FormatMac(mac))}");
             if (ipv4.Length > 0) log.Report($"  ipv4        {string.Join(",  ", ipv4)}");
             if (ipv6.Length > 0) log.Report($"  ipv6        {string.Join(",  ", ipv6)}");

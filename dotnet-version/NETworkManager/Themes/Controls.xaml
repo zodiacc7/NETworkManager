@@ -633,12 +633,14 @@
             <Trigger Property="IsMouseOver" Value="True">
               <Setter TargetName="Ring" Property="BorderBrush" Value="{DynamicResource StrokeStrongBrush}" />
             </Trigger>
-            <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="selected">
+            <!-- Tag lives on the templated parent, so this must be a Trigger (Self would
+                 resolve to the Border inside the template and never match). -->
+            <Trigger Property="Tag" Value="selected">
               <Setter TargetName="Ring" Property="BorderBrush" Value="{DynamicResource TextBrush}" />
               <Setter TargetName="Dot" Property="Width" Value="16" />
               <Setter TargetName="Dot" Property="Height" Value="16" />
               <Setter TargetName="Check" Property="Visibility" Value="Visible" />
-            </DataTrigger>
+            </Trigger>
           </ControlTemplate.Triggers>
         </ControlTemplate>
       </Setter.Value>

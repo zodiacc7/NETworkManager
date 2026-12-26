@@ -8,6 +8,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Shapes;
 using System.Windows.Threading;
 using NETworkManager.Converters;
 using NETworkManager.Models;
@@ -726,11 +727,10 @@ public partial class MainWindow : Window
         _toolCts = new CancellationTokenSource();
         SetToolRunning(true, target, spec);
 
-        var log = new Progress<string>(line =>
-        {
-            ToolOutputBox.AppendText(line + "\r\n");
-            ToolOutputBox.ScrollToEnd();
-        });
+        // The console is read-only, so lines are buffered and re-assigned: identical behaviour
+        // whether the box accepts user editing or not.
+        var log = new Progress<string>(AppendToolOutput);
+        AppendToolOutput($"── {T(spec.Fa, spec.En)} {(target.Length > 0 ? target : string.Empty)} · {DateTime.Now:HH:mm:ss} ──");
 
         var stopwatch = Stopwatch.StartNew();
         try
@@ -764,6 +764,15 @@ public partial class MainWindow : Window
     }
 
     private void ToolStop_Click(object sender, RoutedEventArgs e) => _toolCts?.Cancel();
+
+    private readonly StringBuilder _toolOutput = new();
+
+    private void AppendToolOutput(string line)
+    {
+        _toolOutput.Append(line).Append("\r\n");
+        ToolOutputBox.Text = _toolOutput.ToString();
+        ToolOutputBox.ScrollToEnd();
+    }
 
     private void SetToolRunning(bool running, string target,
         (ToolKind Kind, string Fa, string En, string TargetFa, string TargetEn, string ArgFa, string ArgEn, string ArgValue, bool NeedsTarget, bool NeedsArg) spec)
@@ -800,6 +809,7 @@ public partial class MainWindow : Window
 
     private void ToolClear_Click(object sender, RoutedEventArgs e)
     {
+        _toolOutput.Clear();
         ToolOutputBox.Clear();
         ToolStatus.Text = T("آماده", "Ready");
     }

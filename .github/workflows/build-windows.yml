@@ -13,12 +13,10 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-
-      - name: Install Rust stable (MSVC toolchain required by Tauri)
+      - name: Install Rust stable (MSVC)
         uses: actions-rust-lang/setup-rust-toolchain@v1
         with:
           toolchain: stable-x86_64-pc-windows-msvc
-
       - name: Check the crate version matches the tag
         if: startsWith(github.ref, 'refs/tags/v')
         shell: bash
@@ -27,20 +25,10 @@ jobs:
           tag="${GITHUB_REF_NAME#v}"
           tag_base="${tag%%-*}"
           version=$(grep -m1 '^version' rust-version/Cargo.toml | cut -d'"' -f2)
-          echo "tag=$GITHUB_REF_NAME crate=$version"
-          if [ "$tag_base" != "$version" ]; then
-            echo "::error::Tag $GITHUB_REF_NAME does not match Cargo version $version"
-            exit 1
-          fi
-
-      - name: Validate Tauri Windows configuration
-        working-directory: rust-version
-        run: cargo check --release
-
+          if [ "$tag_base" != "$version" ]; then echo "::error::Tag $GITHUB_REF_NAME does not match Cargo version $version"; exit 1; fi
       - name: Build release binary
         working-directory: rust-version
         run: cargo build --release
-
       - name: Verify the binary exists
         working-directory: rust-version
         shell: pwsh
@@ -48,19 +36,16 @@ jobs:
           $exe = "target/release/NETworkManager-Pro.exe"
           if (-not (Test-Path $exe)) { throw "Missing $exe" }
           Get-Item $exe | Format-List Name, Length
-
       - name: Compute SHA-256 checksum
         working-directory: rust-version
         shell: pwsh
         run: |
           $hash = (Get-FileHash target/release/NETworkManager-Pro.exe -Algorithm SHA256).Hash.ToLower()
           "$hash  NETworkManager-Pro.exe" | Out-File -Encoding ascii NETworkManager-Pro.exe.sha256
-          Get-Content NETworkManager-Pro.exe.sha256
-
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
         with:
-          name: NETworkManager-Pro-Windows-x64
+          name: NETworkManager-Pro-egui-Windows-x64
           path: |
             rust-version/target/release/NETworkManager-Pro.exe
             rust-version/NETworkManager-Pro.exe.sha256
@@ -68,15 +53,12 @@ jobs:
             rust-version/README-FA.md
             rust-version/README.md
             docs/RELEASE_READINESS.md
-
       - name: Package Python edition
         shell: pwsh
         run: |
           $archive = "NETworkManager-Python-4.1.0.zip"
           if (Test-Path $archive) { Remove-Item $archive -Force }
           Compress-Archive -Path python-version\* -DestinationPath $archive -CompressionLevel Optimal
-          Get-Item $archive | Format-List Name, Length
-
       - name: Create or update the GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
         shell: bash
@@ -84,22 +66,12 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          tag="${GITHUB_REF_NAME}"
+          tag="$GITHUB_REF_NAME"
           notes="docs/RELEASE_NOTES_${tag}.md"
           [ -f "$notes" ] || notes="CHANGELOG.md"
           prerelease=""
           case "$tag" in *-*) prerelease="--prerelease" ;; esac
-
           if ! gh release view "$tag" >/dev/null 2>&1; then
-            gh release create "$tag" \
-              --title "NETworkManager $tag" \
-              --notes-file "$notes" \
-              $prerelease
+            gh release create "$tag" --title "NETworkManager $tag" --notes-file "$notes" $prerelease
           fi
-
-          gh release upload "$tag" \
-            rust-version/target/release/NETworkManager-Pro.exe \
-            rust-version/NETworkManager-Pro.exe.sha256 \
-            rust-version/methods_rust.cfg \
-            NETworkManager-Python-4.1.0.zip \
-            --clobber
+          gh release upload "$tag" rust-version/target/release/NETworkManager-Pro.exe rust-version/NETworkManager-Pro.exe.sha256 rust-version/methods_rust.cfg NETworkManager-Python-4.1.0.zip --clobber

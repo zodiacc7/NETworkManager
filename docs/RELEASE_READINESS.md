@@ -13,7 +13,9 @@ this state:
 | Import of `desktop_scanner`, `proto`, `monitor` without a display server | pass |
 | `benchmarks/bench_target_stream.py` smoke run | pass (lazy generator: 0.0 MB RSS delta over 50k targets) |
 | Web dashboard smoke test through `fastapi.testclient` (scan, stop, auth, validation) | pass |
-| Rust build, `cargo fmt`, `cargo clippy`, `cargo test` | **not run here** — no Rust toolchain is available in the preparation environment. CI runs `cargo test` and `cargo build --release` on `windows-latest` and reports `fmt`/`clippy` as advisory. |
+| Rust `cargo test --all-targets` + `cargo build --release` | pass — verified by CI on `windows-latest` (run 51959139600) for the commit containing the strict-SOCKS/HTTP-reader changes and the new unit tests. Not compiled in the preparation environment (no Rust toolchain). |
+| Rust `cargo fmt --check` | **fails** — the imported sources have not been reformatted yet. The step is advisory in CI. |
+| Rust `cargo clippy --all-targets -- -D warnings` | **fails** — style lints only: Win32 FFI acronym type names (now silenced in `win_gui.rs`), needless parentheses, and similar. Advisory in CI. |
 | Windows GUI startup on a clean machine | **not verified** — requires a Windows host |
 
 Do not publish a production release until the unchecked items below are closed.
@@ -41,10 +43,10 @@ Do not publish a production release until the unchecked items below are closed.
 - [x] Run Python syntax checks and unit tests.
 - [x] Add CI for both implementations, including a Windows Rust release build
       and a repository-hygiene job.
-- [ ] Confirm `cargo test` and `cargo build --release` are green on a Windows
-      runner for the current commit.
-- [ ] Make `cargo fmt --check` and `cargo clippy --all-targets -- -D warnings`
-      pass, then promote them from advisory to blocking in CI.
+- [x] `cargo test --all-targets` and `cargo build --release` are green on a
+      Windows runner for the current commit (CI).
+- [ ] Run `cargo fmt --all` once, clear the remaining `cargo clippy -D warnings`
+      style lints, then promote both steps from advisory to blocking in CI.
 - [ ] Verify the application manifest, icon/resources, configuration defaults
       and clean-machine startup on Windows 10 and 11.
 - [ ] Review dependency licences and choose a project licence

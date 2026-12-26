@@ -1,5 +1,5 @@
 #![cfg(target_os = "windows")]
-#![allow(dead_code, non_upper_case_globals)]
+#![allow(dead_code, non_upper_case_globals, clippy::upper_case_acronyms)]
 
 use crate::engine::{
     count_total_targets, default_methods, expand_ports_dedup, load_methods, run_pipeline,

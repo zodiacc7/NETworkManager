@@ -67,24 +67,17 @@ jobs:
         with:
           toolchain: stable-x86_64-pc-windows-gnu
           components: rustfmt, clippy
-      # rustfmt is advisory until the imported sources are reformatted (see
-      # docs/RELEASE_READINESS.md); it must become blocking before a release.
+      # Advisory until the imported sources are reformatted and the remaining
+      # style lints are addressed; both must be blocking before a release.
+      # See docs/RELEASE_READINESS.md.
       - name: cargo fmt --check (advisory)
         continue-on-error: true
         working-directory: rust-version
         run: cargo fmt --all -- --check
-      - name: cargo clippy
+      - name: cargo clippy (advisory)
         continue-on-error: true
         working-directory: rust-version
-        shell: pwsh
-        run: |
-          cargo clippy --all-targets --message-format short 2>&1 | Tee-Object -FilePath clippy.log
-          $code = $LASTEXITCODE
-          "### Clippy output" | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY
-          "``````" | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY
-          Get-Content clippy.log | Select-Object -Last 200 | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY
-          "``````" | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY
-          exit $code
+        run: cargo clippy --all-targets -- -D warnings
       - name: cargo test
         working-directory: rust-version
         run: cargo test --all-targets

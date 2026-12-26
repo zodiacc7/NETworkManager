@@ -37,7 +37,20 @@
     "زبان، پوسته، هم‌زمانی اتصال‌ها، Timeout و تنظیمات پیشرفته برنامه در این بخش قرار می‌گیرند.":"Language, theme, connection concurrency, timeouts, and advanced preferences.",
     "رابط کاربری پیشنهادی برای نسخه Rust":"Rust desktop interface",
     "آدرس":"Address","پروتکل":"Protocol","IP خروجی":"Exit IP","تأخیر":"Latency","آپ‌تایم":"Uptime",
-    "قطع/وصل":"Flaps","بنر":"Banner","وضعیت عملیات":"Operation status"
+    "قطع/وصل":"Flaps","بنر":"Banner","وضعیت عملیات":"Operation status",
+
+    "◫ نمای کلی":"◫ Overview","⌕ اسکنر پورت":"⌕ Port Scanner","◎ مانیتور پروکسی":"◎ Proxy Monitor","▤ نتایج اسکن":"▤ Scan Results","⚙ تنظیمات":"⚙ Settings",
+    "▶　شروع اسکن":"▶　Start scan","■　توقف":"■　Stop","پورت‌ها / محدوده":"Ports / range",
+    "۶٫۷٪ از کل بررسی‌ها":"6.7% of all checks","در انتظار نتایج زنده…":"Waiting for live results…","در انتظار پروکسی‌های تأییدشده…":"Waiting for verified proxies…",
+    "پیش‌نمایش مرورگر؛ برای اجرای اسکن واقعی برنامه دسکتاپ را اجرا کنید.":"Browser preview. Launch the desktop app to run real scans.",
+    "این صفحه داخل WebView برنامه به موتور Rust متصل می‌شود.":"This WebView connects to the Rust scan engine.",
+    "اسکن هوشمند + بررسی پروکسی":"Smart scan + proxy verification","فقط اسکن پورت":"Port scan only","فقط بررسی پروکسی":"Proxy verification only",
+    "مانیتورینگ تکرارشونده":"Recurring monitor","هم‌زمانی پورت (۴ تا ۱۰۰۰)":"Port concurrency (4–1000)",
+    "هم‌زمانی پروکسی (۴ تا ۴۰۰)":"Proxy concurrency (4–400)","فاصله مانیتورینگ (ثانیه)":"Monitoring interval (seconds)",
+    "تعداد دورها (۰ = نامحدود)":"Rounds (0 = unlimited)","فعال":"Online","غیرفعال":"Offline",
+    "۶٫۷٪ از کل بررسی‌ها":"6.7% of all checks","رابط کاربری پیشنهادی برای نسخه Rust":"Rust desktop interface",
+    "پیش‌نمایش مرورگر؛ برای اسکن واقعی برنامه دسکتاپ را اجرا کنید.":"Browser preview only. Launch the desktop app for real scans."
+
   };
   let language = "fa", portCount = 0, proxyCount = 0, scanRunning = false, listenerReady = false;
   const originalText = new Map();
@@ -235,31 +248,39 @@
 
   async function initialize() {
     translateStatic();
-    if (!invoke || !listen) {
-      $("engine-status").textContent = tr("پیش‌نمایش مرورگر؛ برای اسکن واقعی برنامه دسکتاپ را اجرا کنید.", "Browser preview only. Launch the desktop app to scan.");
-      $("scan-hint").textContent = tr("این صفحه داخل WebView برنامه به موتور Rust متصل می‌شود.", "The desktop WebView connects this interface to the Rust engine.");
+    if (!invoke) {
+      $("engine-status").textContent = tr("رابط در حالت پیش‌نمایش مرورگر است؛ اسکن واقعی فقط در برنامه دسکتاپ اجرا می‌شود.", "Browser preview only. Real scans require the desktop application.");
+      $("scan-hint").textContent = tr("API دسکتاپ در دسترس نیست. برنامه NETworkManager Pro را اجرا کنید.", "Desktop API unavailable. Launch NETworkManager Pro.");
+      // Keep controls clickable so the user sees a clear diagnostic instead of inert buttons.
       return;
     }
-    $("start-scan").disabled = true;
-    $("start-quick").disabled = true;
+
+    // Do not block scan start on event-listener registration. IPC commands are
+    // authoritative; live events are a best-effort enhancement.
+    $("start-scan").disabled = false;
+    $("start-quick").disabled = false;
+    $("stop-scan").disabled = true;
+    if (listen) {
+      try {
+        await listen("scan-event", event => onScanEvent(event.payload));
+        listenerReady = true;
+      } catch (error) {
+        listenerReady = false;
+        $("scan-hint").textContent = tr("شنونده رویداد فعال نشد: ", "Live event listener unavailable: ") + String(error);
+      }
+    }
+
     try {
-      await listen("scan-event", event => onScanEvent(event.payload));
-      listenerReady = true;
       const active = await invoke("scan_status");
       setRunning(Boolean(active), active ? tr("اسکن در حال اجراست…", "Scan is running…") : tr("آماده دریافت دستور", "Ready"));
-      $("start-scan").disabled = Boolean(active);
-      $("start-quick").disabled = Boolean(active);
-      $("stop-scan").disabled = !active;
       const methods = await invoke("get_methods");
       if (methods?.length) $("scan-hint").textContent = tr(
         methods.length + " پروفایل اسکن از موتور Rust بارگذاری شد.",
         methods.length + " scan profiles loaded from the Rust engine."
       );
     } catch (error) {
-      listenerReady = false;
-      $("engine-status").textContent = tr("اتصال به موتور اسکن ناموفق بود: ", "Could not connect to scan engine: ") + String(error);
-      $("start-scan").disabled = true;
-      $("start-quick").disabled = true;
+      // Keep Start enabled; start_scan will surface the actual IPC error.
+      $("engine-status").textContent = tr("بررسی اولیه موتور ناموفق بود: ", "Initial engine check failed: ") + String(error);
     }
   }
   initialize();

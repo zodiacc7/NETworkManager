@@ -51,7 +51,7 @@
       const message = await invoke("start_scan", {request:req});
       portCount = 0; proxyCount = 0;
       $("live-port-results").innerHTML = '<tr><td colspan="5" class="empty-row">در انتظار نتایج زنده…</td></tr>';
-      $("live-proxy-results").innerHTML = '<tr><td colspan="6" class="empty-row">در انتظار پروکسی‌های تأییدشده…</td></tr>';
+      $("live-proxy-results").innerHTML = '<tr><td colspan="7" class="empty-row">در انتظار پروکسی‌های تأییدشده…</td></tr>';
       $("live-count").textContent = "۰ نتیجه"; $("proxy-count").textContent = "۰ پروکسی"; $("results-port-count").textContent = "۰ نتیجه"; $("proxy-count-page").textContent = "۰ پروکسی";
       setRunning(true, message);
       showView("scanner");

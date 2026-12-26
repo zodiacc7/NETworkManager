@@ -501,9 +501,7 @@ fn read_http_response(
         }
     }
 
-    if header_end.is_none() {
-        return None;
-    }
+    header_end?;
     if buf.len() > max_bytes {
         buf.truncate(max_bytes);
     }

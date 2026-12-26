@@ -29,7 +29,7 @@ public partial class MainWindow : Window
     private readonly ScanEngine _monitorEngine = new();
     private readonly DispatcherTimer _elapsedTimer = new() { Interval = TimeSpan.FromSeconds(1) };
     private readonly DispatcherTimer _noticeTimer = new() { Interval = TimeSpan.FromSeconds(6) };
-    private readonly DispatcherTimer _monitorTimer;
+    private readonly DispatcherTimer _monitorTimer = new();
 
     private AppSettings _settings = AppSettings.Load();
     private CancellationTokenSource? _scanCts;
@@ -79,7 +79,6 @@ public partial class MainWindow : Window
         InitializeComponent();
         DataContext = this;
 
-        _monitorTimer = new DispatcherTimer();
         _monitorTimer.Tick += Monitor_Tick;
         _monitorTimer.Interval = TimeSpan.FromSeconds(Math.Clamp(_settings.MonitorIntervalSeconds, 3, 600));
 
@@ -133,6 +132,20 @@ public partial class MainWindow : Window
             TargetsBox.Focus();
             if (_settings.SaveHistory) RefreshHistory();
         };
+
+        // CI smoke test: NETWORKMANAGER_SMOKE_EXIT_MS makes the built window close itself, so the
+        // workflow can prove the app really reaches the constructed state instead of only compiling.
+        if (int.TryParse(Environment.GetEnvironmentVariable("NETWORKMANAGER_SMOKE_EXIT_MS"), out var smokeMs) && smokeMs > 0)
+        {
+            var smoke = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(smokeMs) };
+            smoke.Tick += (_, _) =>
+            {
+                smoke.Stop();
+                CrashLog.Write($"smoke: constructed and closing after {smokeMs} ms");
+                Close();
+            };
+            smoke.Start();
+        }
         CrashLog.Write($"window: constructed (language {_settings.Language}, theme {_settings.Theme}, accent {_settings.Accent})");
     }
 
@@ -843,6 +856,7 @@ public partial class MainWindow : Window
 
     private void RefreshQueueRows()
     {
+        if (QueueSummary is null) return;
         Rules.Clear();
         foreach (var rule in _ruleList)
         {
@@ -886,15 +900,26 @@ public partial class MainWindow : Window
         RefreshPlanSize();
     }
 
-    private void RulesGrid_SelectionChanged(object sender, SelectionChangedEventArgs e) =>
+    private void RulesGrid_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!_uiReady || RuleRemoveButton is null) return;
         RuleRemoveButton.IsEnabled = RulesGrid.SelectedIndex >= 0;
+    }
 
     // ---------------------------------------------------------------- ports
 
-    private void PortsBox_Changed(object sender, TextChangedEventArgs e) => UpdatePortsCount();
+    // XAML raises TextChanged/SelectionChanged *while it is still parsing*: an element that a
+    // handler touches may not have been created yet (its generated field is still null), which is
+    // why every handler below starts with _uiReady and every refresh helper also null-checks.
+    private void PortsBox_Changed(object sender, TextChangedEventArgs e)
+    {
+        if (!_uiReady) return;
+        UpdatePortsCount();
+    }
 
     private void UpdatePortsCount()
     {
+        if (PortsCount is null) return;
         var ports = PortSpec.Parse(PortsBox.Text);
         var bad = PortSpec.Validate(PortsBox.Text);
         PortsCount.Text = bad is { Length: > 0 }
@@ -1259,7 +1284,11 @@ public partial class MainWindow : Window
         HistoryClearButton.IsEnabled = count > 0;
     }
 
-    private void History_SelectionChanged(object sender, SelectionChangedEventArgs e) => RefreshHistoryState();
+    private void History_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!_uiReady) return;
+        RefreshHistoryState();
+    }
 
     private void History_LoadDoubleClick(object sender, MouseButtonEventArgs e) => LoadSelectedScan();
 
@@ -1721,7 +1750,11 @@ public partial class MainWindow : Window
         ShowNotice(T("رنگ تأکید تغییر کرد.", "Accent colour updated."), NoticeKind.Success);
     }
 
-    private void Defaults_SelectionChanged(object sender, SelectionChangedEventArgs e) => CommitDefaults();
+    private void Defaults_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!_uiReady) return;
+        CommitDefaults();
+    }
 
     private void Defaults_LostFocus(object sender, RoutedEventArgs e) => CommitDefaults();
 
@@ -2082,14 +2115,26 @@ public partial class MainWindow : Window
 
     protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
     {
-        _monitorTimer.Stop();
-        _elapsedTimer.Stop();
-        _clearArmTimer.Stop();
-        _scanCts?.Cancel();
-        _toolCts?.Cancel();
-        _activeOptions = null;
-        CommitDefaults();
-        _settings.Save();
+        // Shutting down must never throw: when the constructor failed, half the fields are null.
+        try
+        {
+            _scanCts?.Cancel();
+            _toolCts?.Cancel();
+            _activeOptions = null;
+            if (_uiReady) CommitDefaults();
+            _settings.Save();
+        }
+        catch (Exception ex)
+        {
+            CrashLog.Write("closing: " + ex.Message);
+        }
+        finally
+        {
+            _monitorTimer.Stop();
+            _elapsedTimer.Stop();
+            _noticeTimer.Stop();
+            _clearArmTimer.Stop();
+        }
         base.OnClosing(e);
     }
 }

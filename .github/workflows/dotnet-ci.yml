@@ -79,6 +79,25 @@ jobs:
           Get-ChildItem artifacts -Recurse -File | ForEach-Object {
             "{0,12}  {1}" -f $_.Length, $_.FullName.Replace((Get-Location).Path + "\", "")
           }
+      - name: Smoke test — the window must actually open
+        # Compiling proves nothing about startup: WPF raises TextChanged/SelectionChanged while it
+        # is still parsing the window, so a handler can touch a control that does not exist yet and
+        # the process simply exits. The app closes itself when the smoke variable is set, and it
+        # logs every stage, so this step proves the window reaches the constructed state.
+        shell: pwsh
+        run: |
+          $log = Join-Path $env:APPDATA "NETworkManager\startup.log"
+          if (Test-Path $log) { Remove-Item $log -Force }
+          $exe = "artifacts/NETworkManager-dotnet-self-contained-win-x64/NETworkManager.exe"
+          $env:NETWORKMANAGER_SMOKE_EXIT_MS = "6000"
+          $p = Start-Process -FilePath (Resolve-Path $exe) -PassThru
+          if (-not $p.WaitForExit(150000)) { $p.Kill(); throw "the app did not close itself within 150 s" }
+          if (-not (Test-Path $log)) { throw "the app never wrote $log - it did not get as far as managed code" }
+          Get-Content $log
+          $all = Get-Content $log -Raw
+          if ($all -match 'UNHANDLED') { throw "unhandled exception during startup (see the log above)" }
+          if ($all -notmatch 'smoke: constructed') { throw "MainWindow never finished constructing (see the log above)" }
+          "startup smoke test passed"
       - name: Upload lightweight package
         uses: actions/upload-artifact@v4
         with:

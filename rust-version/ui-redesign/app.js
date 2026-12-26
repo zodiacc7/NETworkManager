@@ -1,17 +1,79 @@
 (() => {
-  const titleMap = {overview:"نمای کلی",scanner:"اسکنر پورت",proxies:"مانیتور پروکسی",results:"نتایج اسکن",settings:"تنظیمات"};
+  "use strict";
   const $ = id => document.getElementById(id);
-  let portCount = 0, proxyCount = 0, scanRunning = false;
+  const views = {
+    overview: ["نمای کلی", "Overview"], scanner: ["اسکنر پورت", "Port Scanner"],
+    proxies: ["مانیتور پروکسی", "Proxy Monitor"], results: ["نتایج اسکن", "Scan Results"],
+    settings: ["تنظیمات", "Settings"]
+  };
+  const translations = {
+    "نمای کلی":"Overview","اسکنر پورت":"Port Scanner","مانیتور پروکسی":"Proxy Monitor","نتایج اسکن":"Scan Results","تنظیمات":"Settings",
+    "WORKSPACE":"WORKSPACE","PREFERENCES":"PREFERENCES","موتور Rust آماده است":"Rust engine ready",
+    "سیستم آماده":"System ready","خوش آمدید":"Welcome","وضعیت شبکه، در یک نگاه.":"Your network at a glance.",
+    "ابزارهای اسکن و پایش شبکه را از یک فضای کاری یکپارچه مدیریت کنید.":"Manage network scanning and monitoring from one workspace.",
+    "کل اهداف بررسی‌شده":"Targets checked","در آخرین اجرای آزمایشی":"During the latest run",
+    "پورت‌های باز":"Open ports","پروکسی‌های فعال":"Verified proxies","از ۵۷ پروکسی ثبت‌شده":"Verified proxy endpoints",
+    "میانگین تأخیر":"Average latency","در آخرین پایش":"During the latest check",
+    "شروع اسکن جدید":"Start a new scan","آدرس هدف":"Target address","محدوده پورت":"Ports",
+    "روش اسکن":"Scan mode","شروع اسکن":"Start scan","تنظیمات پیشرفته":"Advanced settings",
+    "فرمان اسکن مستقیماً به موتور Rust ارسال می‌شود.":"Scan commands are sent directly to the Rust engine.",
+    "فعالیت‌های اخیر":"Recent activity","مشاهده همه":"View all",
+    "پس از اجرای اسکن، رویدادهای واقعی در این بخش نمایش داده می‌شوند.":"Live events will appear here after a scan starts.",
+    "آخرین نتایج پورت‌ها":"Latest port results","نمونه رابط کاربری":"UI preview",
+    "مقصد":"Target","پورت":"Port","سرویس":"Service","زمان پاسخ":"Response time","وضعیت":"Status",
+    "هنوز نتیجه‌ای دریافت نشده است؛ از بخش اسکنر، اسکن را شروع کنید.":"No results yet. Start a scan from the scanner page.",
+    "پیکربندی اسکن":"Scan configuration","اتصال مستقیم به موتور":"Connected to scan engine",
+    "اهداف (هر خط یک IP، دامنه، CIDR یا IP:Port)":"Targets (one IP, hostname, CIDR, or IP:Port per line)",
+    "حالت اجرا":"Scan mode","اسکن هوشمند + بررسی پروکسی":"Smart scan + proxy verification",
+    "فقط اسکن پورت":"Port scan only","فقط بررسی پروکسی":"Proxy verification only",
+    "مانیتورینگ تکرارشونده":"Recurring monitor","هم‌زمانی پورت (۴ تا ۱۰۰۰)":"Port concurrency (4–1000)",
+    "هم‌زمانی پروکسی (۴ تا ۴۰۰)":"Proxy concurrency (4–400)","فاصله مانیتورینگ (ثانیه)":"Monitor interval (seconds)",
+    "تعداد دورها (۰ = نامحدود)":"Rounds (0 = unlimited)","Timeout پورت (ms)":"Port timeout (ms)",
+    "Timeout پروکسی (ms)":"Proxy timeout (ms)","توقف":"Stop","آماده دریافت دستور":"Ready",
+    "پورت‌های باز شناسایی‌شده":"Discovered open ports","هنوز نتیجه‌ای دریافت نشده است.":"No results received yet.",
+    "پروکسی‌های تأییدشده":"Verified proxies","هنوز پروکسی تأییدشده‌ای دریافت نشده است.":"No verified proxies received yet.",
+    "وضعیت زنده پراکسی‌ها":"Live proxy status","برای مشاهده نتایج، اسکن را اجرا کنید.":"Run a scan to see results.",
+    "تمام پورت‌های باز شناسایی‌شده":"All discovered open ports","هنوز نتیجه‌ای ثبت نشده است.":"No results recorded yet.",
+    "زبان، پوسته، هم‌زمانی اتصال‌ها، Timeout و تنظیمات پیشرفته برنامه در این بخش قرار می‌گیرند.":"Language, theme, connection concurrency, timeouts, and advanced preferences.",
+    "رابط کاربری پیشنهادی برای نسخه Rust":"Rust desktop interface",
+    "آدرس":"Address","پروتکل":"Protocol","IP خروجی":"Exit IP","تأخیر":"Latency","آپ‌تایم":"Uptime",
+    "قطع/وصل":"Flaps","بنر":"Banner","وضعیت عملیات":"Operation status"
+  };
+  let language = "fa", portCount = 0, proxyCount = 0, scanRunning = false, listenerReady = false;
   const invoke = window.__TAURI__?.core?.invoke;
   const listen = window.__TAURI__?.event?.listen;
 
+  const tr = (fa, en) => language === "fa" ? fa : en;
+  function translateStatic() {
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    let node;
+    while ((node = walker.nextNode())) {
+      const raw = node.nodeValue, key = raw.trim();
+      if (translations[key]) node.nodeValue = raw.replace(key, translations[key]);
+    }
+    document.documentElement.lang = language;
+    document.documentElement.dir = language === "fa" ? "rtl" : "ltr";
+    document.body.classList.toggle("english", language === "en");
+    $("language-toggle").textContent = language === "fa" ? "EN" : "FA";
+    $("language-toggle").title = tr("تغییر زبان به انگلیسی", "Switch language to Persian");
+    $("theme-toggle").title = tr("تغییر پوسته", "Toggle theme");
+    $("target").placeholder = tr("برای مثال 192.168.1.1", "e.g. 192.168.1.1");
+    $("scan-targets").placeholder = "192.168.1.1\n192.168.1.0/24\nexample.com";
+    $("page-title").textContent = views[currentView][language === "fa" ? 0 : 1];
+  }
+  let currentView = "overview";
   function showView(name) {
+    currentView = name;
     document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === name));
     document.querySelectorAll(".nav-item").forEach(b => b.classList.toggle("active", b.dataset.view === name));
-    $("page-title").textContent = titleMap[name] || titleMap.overview;
+    $("page-title").textContent = views[name][language === "fa" ? 0 : 1];
   }
   document.querySelectorAll("[data-view]").forEach(b => b.addEventListener("click", () => showView(b.dataset.view)));
   document.querySelectorAll("[data-go]").forEach(b => b.addEventListener("click", () => showView(b.dataset.go)));
+  $("language-toggle").addEventListener("click", () => {
+    language = language === "fa" ? "en" : "fa";
+    translateStatic();
+  });
   $("theme-toggle").addEventListener("click", () => document.body.classList.toggle("light"));
 
   function setRunning(running, message) {
@@ -19,15 +81,18 @@
     $("start-scan").disabled = running;
     $("stop-scan").disabled = !running;
     $("start-quick").disabled = running;
-    $("engine-status").textContent = message || (running ? "اسکن در حال اجراست…" : "آماده دریافت دستور");
-    $("scan-hint").textContent = message || (running ? "موتور Rust در حال پردازش اهداف است." : "فرمان اسکن مستقیماً به موتور Rust ارسال می‌شود.");
-    $("live-pill")?.classList.toggle("scanning", running);
+    $("engine-status").textContent = message || (running
+      ? tr("اسکن در حال اجراست…", "Scan is running…")
+      : tr("آماده دریافت دستور", "Ready"));
+    $("scan-hint").textContent = message || (running
+      ? tr("موتور Rust در حال پردازش اهداف است.", "The Rust engine is processing targets.")
+      : tr("فرمان اسکن مستقیماً به موتور Rust ارسال می‌شود.", "Scan commands are sent directly to the Rust engine."));
+    document.querySelectorAll(".live-pill").forEach(el => el.classList.toggle("scanning", running));
   }
   function requestFromForm(quick) {
-    const targets = quick ? $("target").value : $("scan-targets").value;
-    const ports = quick ? $("quick-ports").value : $("scan-ports").value;
     return {
-      targets, ports,
+      targets: quick ? $("target").value : $("scan-targets").value,
+      ports: quick ? $("quick-ports").value : $("scan-ports").value,
       mode: quick ? $("quick-mode").value : $("scan-mode").value,
       portConcurrency: Number($("port-concurrency").value || 100),
       proxyConcurrency: Number($("proxy-concurrency").value || 50),
@@ -38,45 +103,73 @@
       skipSsh: true
     };
   }
+  function resetResults() {
+    portCount = 0; proxyCount = 0;
+    $("live-port-results").innerHTML = '<tr><td colspan="5" class="empty-row">' + tr("در انتظار نتایج زنده…", "Waiting for live results…") + '</td></tr>';
+    $("live-proxy-results").innerHTML = '<tr><td colspan="7" class="empty-row">' + tr("در انتظار پروکسی‌های تأییدشده…", "Waiting for verified proxies…") + '</td></tr>';
+    $("results-port-rows").innerHTML = "";
+    $("proxy-page-results").innerHTML = "";
+    $("results-proxy-rows").innerHTML = "";
+    $("live-count").textContent = countText(0, "result");
+    $("proxy-count").textContent = countText(0, "proxy");
+    $("results-port-count").textContent = countText(0, "result");
+    $("proxy-count-page").textContent = countText(0, "proxy");
+    $("scan-progress").style.width = "0%";
+    $("stat-checked").textContent = "0";
+    $("stat-open").textContent = "0";
+    $("stat-proxies").textContent = "0";
+  }
+  function countText(n, kind) {
+    return language === "fa"
+      ? n.toLocaleString("fa-IR") + (kind === "proxy" ? " پروکسی" : " نتیجه")
+      : n.toLocaleString("en-US") + (kind === "proxy" ? (n === 1 ? " proxy" : " proxies") : (n === 1 ? " result" : " results"));
+  }
   async function startScan(quick) {
     if (!invoke) {
-      const msg = "رابط خارج از برنامه دسکتاپ باز شده است. برای اجرای اسکن، NETworkManager Pro را اجرا کنید.";
+      const msg = tr("برای اجرای اسکن، برنامه دسکتاپ NETworkManager Pro را اجرا کنید.", "Run the NETworkManager Pro desktop app to start a real scan.");
       $("scan-hint").textContent = msg; $("engine-status").textContent = msg; return;
     }
     const req = requestFromForm(quick);
-    if (!req.targets.trim()) { $("engine-status").textContent = "ابتدا هدف اسکن را وارد کنید."; showView("scanner"); return; }
-    if (quick) $("scan-targets").value = req.targets;
-    if (quick) $("scan-ports").value = req.ports;
+    if (!req.targets.trim()) {
+      $("engine-status").textContent = tr("ابتدا هدف اسکن را وارد کنید.", "Enter a scan target first.");
+      showView("scanner"); return;
+    }
+    if (!listenerReady) {
+      $("engine-status").textContent = tr("در حال آماده‌سازی ارتباط با موتور…", "Connecting to the scan engine…");
+      return;
+    }
+    if (quick) { $("scan-targets").value = req.targets; $("scan-ports").value = req.ports; }
+    resetResults();
+    setRunning(true, tr("در حال راه‌اندازی اسکن…", "Starting scan…"));
+    showView("scanner");
     try {
-      const message = await invoke("start_scan", {request:req});
-      portCount = 0; proxyCount = 0;
-      $("live-port-results").innerHTML = '<tr><td colspan="5" class="empty-row">در انتظار نتایج زنده…</td></tr>';
-      $("live-proxy-results").innerHTML = '<tr><td colspan="7" class="empty-row">در انتظار پروکسی‌های تأییدشده…</td></tr>';
-      $("live-count").textContent = "۰ نتیجه"; $("proxy-count").textContent = "۰ پروکسی"; $("results-port-count").textContent = "۰ نتیجه"; $("proxy-count-page").textContent = "۰ پروکسی";
-      setRunning(true, message);
-      showView("scanner");
+      const message = await invoke("start_scan", { request: req });
+      $("engine-status").textContent = message;
     } catch (error) {
-      $("engine-status").textContent = String(error);
+      setRunning(false, String(error));
       $("scan-hint").textContent = String(error);
     }
   }
   $("start-quick").addEventListener("click", () => startScan(true));
   $("start-scan").addEventListener("click", () => startScan(false));
   $("stop-scan").addEventListener("click", async () => {
-    if (!invoke) return;
-    try { $("engine-status").textContent = await invoke("stop_scan"); }
-    catch (error) { $("engine-status").textContent = String(error); }
+    if (!invoke || !scanRunning) return;
+    $("stop-scan").disabled = true;
+    $("engine-status").textContent = tr("درخواست توقف ارسال شد؛ منتظر پایان عملیات شبکه هستیم…", "Stop requested; waiting for active network operations…");
+    try { await invoke("stop_scan"); }
+    catch (error) {
+      $("engine-status").textContent = String(error);
+      $("stop-scan").disabled = false;
+    }
   });
 
   function upsertRow(tbody, key, row) {
     const existing = Array.from(tbody.querySelectorAll("tr[data-key]")).find(item => item.dataset.key === key);
-    if (existing) existing.replaceWith(row);
-    else tbody.prepend(row);
+    if (existing) existing.replaceWith(row); else tbody.prepend(row);
     return !existing;
   }
   function addPort(p) {
-    const key = p.ip + ":" + p.port;
-    const tr = document.createElement("tr"); tr.dataset.key = key;
+    const key = p.ip + ":" + p.port, tr = document.createElement("tr"); tr.dataset.key = key;
     [p.ip, p.port, p.service, (p.latencyMs ?? 0) + " ms", p.banner || "—"].forEach((value, i) => {
       const td = document.createElement("td"); td.textContent = value;
       if (i < 2 || i === 3) td.className = "mono";
@@ -85,14 +178,14 @@
     const isNew = upsertRow($("live-port-results"), key, tr);
     upsertRow($("results-port-rows"), key, tr.cloneNode(true));
     if (isNew) portCount++;
-    $("live-count").textContent = portCount.toLocaleString("fa-IR") + " نتیجه";
-    $("results-port-count").textContent = portCount.toLocaleString("fa-IR") + " نتیجه";
+    $("live-count").textContent = countText(portCount, "result");
+    $("results-port-count").textContent = countText(portCount, "result");
     $("stat-open").textContent = portCount.toLocaleString("en-US");
   }
   function addProxy(p) {
-    const key = p.ip + ":" + p.port;
-    const tr = document.createElement("tr"); tr.dataset.key = key;
-    const values = [p.ip + ":" + p.port, p.protocol, p.exitIp || "—", (p.latencyMs ?? 0) + " ms", (p.uptimePct ?? 0) + "%", p.flaps ?? 0, p.online ? "فعال" : "غیرفعال"];
+    const key = p.ip + ":" + p.port, tr = document.createElement("tr"); tr.dataset.key = key;
+    const values = [key, p.protocol, p.exitIp || "—", (p.latencyMs ?? 0) + " ms", (p.uptimePct ?? 0) + "%", p.flaps ?? 0,
+      p.online ? tr("فعال", "Online") : tr("غیرفعال", "Offline")];
     values.forEach((value, i) => {
       const td = document.createElement("td"); td.textContent = value;
       if (i === 0 || i === 3) td.className = "mono";
@@ -103,14 +196,18 @@
     upsertRow($("proxy-page-results"), key, tr.cloneNode(true));
     upsertRow($("results-proxy-rows"), key, tr.cloneNode(true));
     if (isNew) proxyCount++;
-    $("proxy-count").textContent = proxyCount.toLocaleString("fa-IR") + " پروکسی";
-    $("proxy-count-page").textContent = proxyCount.toLocaleString("fa-IR") + " پروکسی";
+    $("proxy-count").textContent = countText(proxyCount, "proxy");
+    $("proxy-count-page").textContent = countText(proxyCount, "proxy");
     $("stat-proxies").textContent = proxyCount.toLocaleString("en-US");
   }
   function onScanEvent(payload) {
     switch (payload.type) {
-      case "status": $("engine-status").textContent = payload.message; break;
-      case "progress": $("scan-progress").style.width = Math.max(0, Math.min(100, payload.percent)) + "%"; break;
+      case "status":
+        $("engine-status").textContent = payload.message;
+        break;
+      case "progress":
+        $("scan-progress").style.width = Math.max(0, Math.min(100, payload.percent)) + "%";
+        break;
       case "openPort": addPort(payload); break;
       case "proxy": addProxy(payload); break;
       case "counters":
@@ -118,20 +215,41 @@
         $("stat-open").textContent = Number(payload.open).toLocaleString("en-US");
         $("stat-proxies").textContent = Number(payload.proxies).toLocaleString("en-US");
         break;
-      case "finished": setRunning(false, "اسکن به پایان رسید."); $("scan-progress").style.width = "100%"; break;
+      case "finished":
+        setRunning(false, tr("اسکن به پایان رسید.", "Scan finished."));
+        $("scan-progress").style.width = "100%";
+        break;
     }
   }
-  if (listen) listen("scan-event", event => onScanEvent(event.payload)).catch(err => {
-    $("engine-status").textContent = "دریافت رویدادهای موتور ناموفق بود: " + err;
-  });
-  if (invoke) {
-    invoke("get_methods").then(methods => {
-      const hint = $("scan-hint");
-      if (hint && methods.length) hint.textContent = methods.length + " پروفایل اسکن از موتور Rust بارگذاری شد.";
-    }).catch(() => {});
+
+  async function initialize() {
+    translateStatic();
+    if (!invoke || !listen) {
+      $("engine-status").textContent = tr("پیش‌نمایش مرورگر؛ برای اسکن واقعی برنامه دسکتاپ را اجرا کنید.", "Browser preview only. Launch the desktop app to scan.");
+      $("scan-hint").textContent = tr("این صفحه داخل WebView برنامه به موتور Rust متصل می‌شود.", "The desktop WebView connects this interface to the Rust engine.");
+      return;
+    }
+    $("start-scan").disabled = true;
+    $("start-quick").disabled = true;
+    try {
+      await listen("scan-event", event => onScanEvent(event.payload));
+      listenerReady = true;
+      const active = await invoke("scan_status");
+      setRunning(Boolean(active), active ? tr("اسکن در حال اجراست…", "Scan is running…") : tr("آماده دریافت دستور", "Ready"));
+      $("start-scan").disabled = Boolean(active);
+      $("start-quick").disabled = Boolean(active);
+      $("stop-scan").disabled = !active;
+      const methods = await invoke("get_methods");
+      if (methods?.length) $("scan-hint").textContent = tr(
+        methods.length + " پروفایل اسکن از موتور Rust بارگذاری شد.",
+        methods.length + " scan profiles loaded from the Rust engine."
+      );
+    } catch (error) {
+      listenerReady = false;
+      $("engine-status").textContent = tr("اتصال به موتور اسکن ناموفق بود: ", "Could not connect to scan engine: ") + String(error);
+      $("start-scan").disabled = true;
+      $("start-quick").disabled = true;
+    }
   }
-  if (!invoke) {
-    $("engine-status").textContent = "پیش‌نمایش مرورگر؛ برای اسکن واقعی برنامه دسکتاپ را اجرا کنید.";
-    $("scan-hint").textContent = "این صفحه داخل WebView برنامه به موتور Rust متصل می‌شود.";
-  }
+  initialize();
 })();

@@ -58,6 +58,21 @@ jobs:
       - name: Run the test suite
         run: python -m pytest -q
 
+  rust-ui-static:
+    name: Rust desktop UI static checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate frontend JavaScript
+        run: node --check rust-version/ui-redesign/app.js
+      - name: Validate Tauri configuration JSON
+        run: python -m json.tool rust-version/tauri.conf.json > /dev/null
+      - name: Verify frontend assets are present
+        run: |
+          test -s rust-version/ui-redesign/index.html
+          test -s rust-version/ui-redesign/app.css
+          test -s rust-version/ui-redesign/app.js
+
   rust-windows:
     name: Rust / Windows
     runs-on: windows-latest

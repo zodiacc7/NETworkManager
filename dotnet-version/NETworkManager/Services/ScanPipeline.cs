@@ -74,7 +74,7 @@ public sealed class ScanPipeline
                 var verifiers = Enumerable.Range(0, options.Mode == ScanModeKind.PortOnly
                         ? 0
                         : Math.Clamp(options.ProxyConcurrency, 1, 500))
-                    .Select(_ => Task.Run(async () =>
+                    .Select(workerIndex => Task.Run(async () =>
                     {
                         try
                         {
@@ -89,7 +89,7 @@ public sealed class ScanPipeline
 
                                 if (verdict is null)
                                 {
-                                    if (probe.Status == "Open") preferred.TryRemove(key, out var removedProtocol);
+                                    if (probe.Status == "Open") preferred.TryRemove(key, out _);
                                     continue;
                                 }
 

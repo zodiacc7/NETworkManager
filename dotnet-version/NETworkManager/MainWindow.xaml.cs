@@ -1078,6 +1078,9 @@ public partial class MainWindow : Window
 
     private void SearchBox_Changed(object sender, TextChangedEventArgs e)
     {
+        // XAML raises TextChanged while it is still parsing, so the generated field may not be
+        // assigned yet — the same trap that once crashed the window at startup.
+        if (SearchBox is null) return;
         _filter = SearchBox.Text.Trim();
         if (SearchHint is not null)
             SearchHint.Visibility = _filter.Length == 0 ? Visibility.Visible : Visibility.Collapsed;

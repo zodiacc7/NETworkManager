@@ -53,6 +53,27 @@ Both are published as single-file Release builds. Download the matching artifact
 
 ## Visual design
 
+The look is **"Graphite Console"**, chosen from four mockups in `designs/` (A Midnight Studio,
+B Fluent Light, C Graphite Console, D Nordic Teal) — `designs/C-graphite-console.png` is the
+reference for the shipped appearance.
+
+- **Neutral graphite surfaces, one warm signal hue.** `#131417` canvas, `#1B1D21` cards, hairline
+  `#2A2D32` strokes, amber `#FFB454` for the accent, terminal green for an open port, coral for a
+  refused one. Nothing else is coloured: a colour on screen always means something.
+- **Squared geometry.** Cards, buttons, inputs, chips, badges and the nav rail use 3–4 px radii and
+  1 px borders instead of the soft 10–18 px rounding of the earlier drafts.
+- **Monospaced instrumentation.** Section labels, field labels, KPI numbers, table headers, the
+  header filter and the whole footer are set in `Cascadia Mono, Consolas` so digits and addresses
+  line up in columns.
+- **Navigation marks its active row with a 3 px leading bar** rather than a filled blob, so the rail
+  stays aligned and mirrors correctly in RTL.
+- **Header carries the state, the footer carries the numbers.** A status pill (`READY` /
+  `SCANNING` / `STOPPING` / `COMPLETED` / `STOPPED` / `ERROR`) sits beside the page title, and a
+  bottom instrument line shows throughput, round counter, visible rows under the filter, memory and
+  build version — every value refreshed from live counters.
+- **Live result filter.** The search box in the header filters the result and proxy tables on
+  `host:port`, state, service, protocol, label and exit address. It matches raw data, so the same
+  query works in both UI languages, and it never changes what the engine scans.
 - **Two palettes, seven accents, switchable at runtime.** Colours live in
   `NETworkManager/Themes/Palette.Dark.xaml` and `Themes/Palette.Light.xaml`; every control
   style in `Themes/Controls.xaml` reaches them through `DynamicResource`. `ThemeManager`

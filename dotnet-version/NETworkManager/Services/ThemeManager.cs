@@ -29,10 +29,10 @@ public static class ThemeManager
     // base = button/border colour, soft = tinted background, text = readable label on soft.
     private static readonly Dictionary<string, AccentSpec> AccentTable = new()
     {
+        ["amber"] = new("کهربایی", "Amber", "#FFB454", "#2E2415", "#FFC978", "#C97A16", "#FBF0DC", "#8A5410"),
         ["blue"] = new("آبی", "Blue", "#55A6FF", "#1A3557", "#8CCBFF", "#2E7BD0", "#DCEBFF", "#12508F"),
         ["sky"] = new("فیروزه‌ای", "Sky", "#38BDF8", "#123548", "#7DD3FC", "#0E86BE", "#D8F1FD", "#0A5F87"),
         ["mint"] = new("نعنایی", "Mint", "#39D6B0", "#12352C", "#5FE3C0", "#0F9E7C", "#D8F6EC", "#0A6A52"),
-        ["amber"] = new("کهربایی", "Amber", "#F5B34A", "#3A2C13", "#F7C97B", "#B0761A", "#FBEEDA", "#7A4E07"),
         ["violet"] = new("بنفش", "Violet", "#A78BFA", "#2B2350", "#C4B5FD", "#6D4FD6", "#E9E2FE", "#452C9A"),
         ["rose"] = new("سرخابی", "Rose", "#F26D6D", "#3A1A1E", "#F8A0A0", "#CC474F", "#FBE3E4", "#93262C"),
         ["slate"] = new("خاکستری", "Slate", "#9FB3C8", "#263344", "#BFD0E2", "#55708B", "#E7EDF4", "#2F4A64"),
@@ -43,7 +43,11 @@ public static class ThemeManager
     private static string _applied = "";
 
     public static string Mode { get; private set; } = DarkMode;
-    public static string AccentId { get; private set; } = "blue";
+    public static string AccentId { get; private set; } = DefaultAccentId;
+
+    /// <summary>Accent used on a first run and whenever a stored id is unknown.</summary>
+    public const string DefaultAccentId = "amber";
+
     public static bool IsDark => Mode != LightMode;
 
     public static bool IsValidAccent(string id) => AccentTable.ContainsKey(id);
@@ -64,7 +68,7 @@ public static class ThemeManager
 
     public static void Apply(string mode, string accentId)
     {
-        if (!AccentTable.ContainsKey(accentId)) accentId = "blue";
+        if (!AccentTable.ContainsKey(accentId)) accentId = DefaultAccentId;
         if (mode != LightMode) mode = DarkMode;
 
         var key = mode + "/" + accentId;

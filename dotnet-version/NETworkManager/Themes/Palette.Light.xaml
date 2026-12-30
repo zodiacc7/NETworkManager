@@ -3,22 +3,26 @@
 
   <!-- Light counterpart of Palette.Dark.xaml. The key set must stay identical to the
        dark palette, otherwise a DynamicResource lookup silently falls back to the
-       previous theme's brush while switching. -->
-  <Color x:Key="BgColor">#E8EEF7</Color>
-  <Color x:Key="SidebarColor">#F7F9FD</Color>
+       previous theme's brush while switching.
+
+       "Graphite Console", daylight variant: warm neutral paper instead of a blue tint, so the
+       amber signal hue keeps exactly the same meaning it has in the dark theme. All accents are
+       darkened to stay readable as text on white surfaces. -->
+  <Color x:Key="BgColor">#F4F4F1</Color>
+  <Color x:Key="SidebarColor">#FAFAF8</Color>
   <Color x:Key="PanelColor">#FFFFFF</Color>
-  <Color x:Key="Panel2Color">#F2F5FB</Color>
-  <Color x:Key="HoverColor">#E5ECF7</Color>
+  <Color x:Key="Panel2Color">#F1F1ED</Color>
+  <Color x:Key="HoverColor">#E8E8E2</Color>
   <Color x:Key="InputColor">#FFFFFF</Color>
   <Color x:Key="PopupColor">#FFFFFF</Color>
-  <Color x:Key="StrokeColor">#D6DFEC</Color>
-  <Color x:Key="StrokeStrongColor">#B7C6DB</Color>
-  <Color x:Key="MintColor">#0E9E79</Color>
-  <Color x:Key="WarnColor">#B0761A</Color>
-  <Color x:Key="DangerColor">#CC474F</Color>
-  <Color x:Key="TextColor">#0D1728</Color>
-  <Color x:Key="MutedColor">#4E6079</Color>
-  <Color x:Key="MutedDimColor">#7A8AA1</Color>
+  <Color x:Key="StrokeColor">#E1DFD9</Color>
+  <Color x:Key="StrokeStrongColor">#C7C4BB</Color>
+  <Color x:Key="MintColor">#1E8A4C</Color>
+  <Color x:Key="WarnColor">#A97B16</Color>
+  <Color x:Key="DangerColor">#C0454C</Color>
+  <Color x:Key="TextColor">#16171A</Color>
+  <Color x:Key="MutedColor">#5B6068</Color>
+  <Color x:Key="MutedDimColor">#878C95</Color>
 
   <SolidColorBrush x:Key="BgBrush" Color="{StaticResource BgColor}" />
   <SolidColorBrush x:Key="SidebarBrush" Color="{StaticResource SidebarColor}" />
@@ -35,23 +39,23 @@
   <SolidColorBrush x:Key="TextBrush" Color="{StaticResource TextColor}" />
   <SolidColorBrush x:Key="MutedBrush" Color="{StaticResource MutedColor}" />
   <SolidColorBrush x:Key="MutedDimBrush" Color="{StaticResource MutedDimColor}" />
-  <SolidColorBrush x:Key="MintSoftBrush" Color="#D9F5EC" />
-  <SolidColorBrush x:Key="WarnSoftBrush" Color="#FAEFD9" />
-  <SolidColorBrush x:Key="DangerSoftBrush" Color="#FBE4E5" />
+  <SolidColorBrush x:Key="MintSoftBrush" Color="#E5F3E9" />
+  <SolidColorBrush x:Key="WarnSoftBrush" Color="#FAF0DC" />
+  <SolidColorBrush x:Key="DangerSoftBrush" Color="#FAE6E7" />
   <SolidColorBrush x:Key="PrimaryTextBrush" Color="#FFFFFF" />
   <!-- Fallbacks only: ThemeManager always merges an accent dictionary after this palette. -->
-  <SolidColorBrush x:Key="AccentBrush" Color="#2E7BD0" />
-  <SolidColorBrush x:Key="AccentSoftBrush" Color="#DCEBFF" />
-  <SolidColorBrush x:Key="AccentTextBrush" Color="#12508F" />
+  <SolidColorBrush x:Key="AccentBrush" Color="#C97A16" />
+  <SolidColorBrush x:Key="AccentSoftBrush" Color="#FBF0DC" />
+  <SolidColorBrush x:Key="AccentTextBrush" Color="#8A5410" />
 
-  <SolidColorBrush x:Key="CodeBgBrush" Color="#F8FAFE" />
-  <SolidColorBrush x:Key="ChipBrush" Color="#ECF1F9" />
-  <SolidColorBrush x:Key="ChipTextBrush" Color="#42566F" />
-  <SolidColorBrush x:Key="GridLineBrush" Color="#E7ECF5" />
-  <SolidColorBrush x:Key="TrackBrush" Color="#E1E8F3" />
-  <SolidColorBrush x:Key="InputFocusBrush" Color="#F1F6FE" />
-  <SolidColorBrush x:Key="DangerStrongBrush" Color="#F0C6C8" />
-  <SolidColorBrush x:Key="DangerTextBrush" Color="#9B2830" />
-  <SolidColorBrush x:Key="MintTextBrush" Color="#0B6C54" />
-  <SolidColorBrush x:Key="WarnTextBrush" Color="#7C5008" />
+  <SolidColorBrush x:Key="CodeBgBrush" Color="#FBFAF7" />
+  <SolidColorBrush x:Key="ChipBrush" Color="#EFEEE9" />
+  <SolidColorBrush x:Key="ChipTextBrush" Color="#4C5158" />
+  <SolidColorBrush x:Key="GridLineBrush" Color="#EAE8E2" />
+  <SolidColorBrush x:Key="TrackBrush" Color="#EFEDE7" />
+  <SolidColorBrush x:Key="InputFocusBrush" Color="#FFFFFF" />
+  <SolidColorBrush x:Key="DangerStrongBrush" Color="#F0CFD2" />
+  <SolidColorBrush x:Key="DangerTextBrush" Color="#8C2A31" />
+  <SolidColorBrush x:Key="MintTextBrush" Color="#14603A" />
+  <SolidColorBrush x:Key="WarnTextBrush" Color="#7C5710" />
 </ResourceDictionary>

@@ -26,7 +26,8 @@
       <DockPanel>
         <StackPanel DockPanel.Dock="Top">
           <StackPanel Orientation="Horizontal" Margin="0,0,0,24">
-            <Border Width="40" Height="40" CornerRadius="12" Background="{DynamicResource AccentSoftBrush}">
+            <Border Width="38" Height="38" CornerRadius="4" Background="{DynamicResource AccentSoftBrush}"
+                  BorderBrush="{DynamicResource StrokeBrush}" BorderThickness="1">
               <TextBlock Text="N" FontSize="22" FontWeight="Bold"
                          Foreground="{DynamicResource AccentTextBrush}"
                          HorizontalAlignment="Center" VerticalAlignment="Center" />
@@ -121,6 +122,7 @@
         <RowDefinition Height="Auto" />
         <RowDefinition Height="Auto" />
         <RowDefinition Height="*" />
+        <RowDefinition Height="Auto" />
       </Grid.RowDefinitions>
 
       <!-- Header -->
@@ -130,11 +132,42 @@
           <ColumnDefinition Width="Auto" />
         </Grid.ColumnDefinitions>
         <StackPanel VerticalAlignment="Center">
-          <TextBlock x:Name="PageTitle" Text="Proxy Scanner" Style="{StaticResource PageTitleText}" />
+          <StackPanel Orientation="Horizontal">
+            <TextBlock x:Name="PageTitle" Text="Proxy Scanner" Style="{StaticResource PageTitleText}"
+                       VerticalAlignment="Center" />
+            <Border Width="12" />
+            <!-- Engine state, readable from any page. SetEngineStatus repaints it. -->
+            <Border x:Name="RunPill" Style="{StaticResource StatusPill}" VerticalAlignment="Center">
+              <StackPanel Orientation="Horizontal">
+                <Ellipse x:Name="RunPillDot" Width="7" Height="7" VerticalAlignment="Center"
+                         Fill="{DynamicResource MutedBrush}" />
+                <Border Width="7" />
+                <TextBlock x:Name="RunPillText" Text="IDLE" Style="{StaticResource StatusPillText}" />
+              </StackPanel>
+            </Border>
+          </StackPanel>
           <TextBlock x:Name="PageSubtitle" Style="{StaticResource Caption}" Margin="0,4,0,0"
                      Text="Discover reachable services across your authorized targets." />
         </StackPanel>
         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+          <!-- Filters the result and proxy tables live; it never changes what the engine scans. -->
+          <Border Background="{DynamicResource InputBrush}" BorderBrush="{DynamicResource StrokeBrush}"
+                  BorderThickness="1" CornerRadius="4" Padding="9,0" Height="34">
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+              <TextBlock Text="⌕" FontSize="14" VerticalAlignment="Center"
+                         Foreground="{DynamicResource MutedDimBrush}" />
+              <Border Width="8" />
+              <Grid>
+                <TextBox x:Name="SearchBox" Style="{StaticResource SearchField}"
+                         FlowDirection="LeftToRight" TextChanged="SearchBox_Changed" />
+                <TextBlock x:Name="SearchHint" Text="filter ip / port / service" IsHitTestVisible="False"
+                           Visibility="Collapsed" VerticalAlignment="Center" FontSize="12"
+                           FontFamily="{StaticResource MonoFont}" FlowDirection="LeftToRight"
+                           Foreground="{DynamicResource MutedDimBrush}" />
+              </Grid>
+            </StackPanel>
+          </Border>
+          <Border Width="8" />
           <Button x:Name="ThemeButton" Content="☀" Click="ThemeButton_Click" Style="{StaticResource IconCircleButton}" />
           <Border Width="8" />
           <Button x:Name="LanguageButton" Content="فارسی" Click="LanguageButton_Click"
@@ -171,53 +204,131 @@
               <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
 
-            <Border Grid.Row="0" Grid.Column="0" Style="{StaticResource Card}" Padding="12">
+            <Border Grid.Row="0" Grid.Column="0" Style="{StaticResource Card}" Padding="14,12">
               <StackPanel>
-                <TextBlock x:Name="MetricTargetsLabel" Text="TARGETS" Style="{StaticResource FieldLabel}" Margin="0" />
-                <TextBlock x:Name="MetricTargets" Text="0" Style="{StaticResource MetricValue}" />
+                <Grid>
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="11" />
+                    <ColumnDefinition Width="*" />
+                  </Grid.ColumnDefinitions>
+                  <Border Style="{StaticResource KpiDisc}">
+                    <TextBlock Style="{StaticResource KpiGlyph}" Text="#"
+                               Foreground="{DynamicResource AccentBrush}" />
+                  </Border>
+                  <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                    <TextBlock x:Name="MetricTargetsLabel" Text="TARGETS" Style="{StaticResource FieldLabel}" Margin="0" />
+                    <TextBlock x:Name="MetricTargets" Text="0" Style="{StaticResource MetricValue}" />
+                  </StackPanel>
+                </Grid>
                 <TextBlock x:Name="MetricTargetsCaption" Text="Hosts in this scan" Style="{StaticResource Caption}" />
               </StackPanel>
             </Border>
 
-            <Border Grid.Row="0" Grid.Column="2" Style="{StaticResource Card}" Padding="12">
+            <Border Grid.Row="0" Grid.Column="2" Style="{StaticResource Card}" Padding="14,12">
               <StackPanel>
-                <TextBlock x:Name="MetricCheckedLabel" Text="CHECKED" Style="{StaticResource FieldLabel}" Margin="0" />
-                <TextBlock x:Name="MetricChecked" Text="0" Style="{StaticResource MetricValue}" />
+                <Grid>
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="11" />
+                    <ColumnDefinition Width="*" />
+                  </Grid.ColumnDefinitions>
+                  <Border Style="{StaticResource KpiDisc}">
+                    <TextBlock Style="{StaticResource KpiGlyph}" Text="✓"
+                               Foreground="{DynamicResource MutedBrush}" />
+                  </Border>
+                  <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                    <TextBlock x:Name="MetricCheckedLabel" Text="CHECKED" Style="{StaticResource FieldLabel}" Margin="0" />
+                    <TextBlock x:Name="MetricChecked" Text="0" Style="{StaticResource MetricValue}" />
+                  </StackPanel>
+                </Grid>
                 <TextBlock x:Name="MetricCheckedCaption" Text="Completed checks" Style="{StaticResource Caption}" />
               </StackPanel>
             </Border>
 
-            <Border Grid.Row="0" Grid.Column="4" Style="{StaticResource Card}" Padding="12">
+            <Border Grid.Row="0" Grid.Column="4" Style="{StaticResource Card}" Padding="14,12">
               <StackPanel>
-                <TextBlock x:Name="MetricOpenLabel" Text="OPEN PORTS" Style="{StaticResource FieldLabel}" Margin="0" />
-                <TextBlock x:Name="MetricOpen" Text="0" Style="{StaticResource MetricValue}"
+                <Grid>
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="11" />
+                    <ColumnDefinition Width="*" />
+                  </Grid.ColumnDefinitions>
+                  <Border Style="{StaticResource KpiDisc}">
+                    <TextBlock Style="{StaticResource KpiGlyph}" Text="▲"
+                               Foreground="{DynamicResource MintBrush}" />
+                  </Border>
+                  <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                    <TextBlock x:Name="MetricOpenLabel" Text="OPEN PORTS" Style="{StaticResource FieldLabel}" Margin="0" />
+                    <TextBlock x:Name="MetricOpen" Text="0" Style="{StaticResource MetricValue}"
                            Foreground="{DynamicResource MintBrush}" />
+                  </StackPanel>
+                </Grid>
                 <TextBlock x:Name="MetricOpenCaption" Text="Reachable endpoints" Style="{StaticResource Caption}" />
               </StackPanel>
             </Border>
 
-            <Border Grid.Row="2" Grid.Column="0" Style="{StaticResource Card}" Padding="12">
+            <Border Grid.Row="2" Grid.Column="0" Style="{StaticResource Card}" Padding="14,12">
               <StackPanel>
-                <TextBlock x:Name="MetricVerifiedLabel" Text="VERIFIED PROXIES" Style="{StaticResource FieldLabel}" Margin="0" />
-                <TextBlock x:Name="MetricVerified" Text="0" Style="{StaticResource MetricValue}"
+                <Grid>
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="11" />
+                    <ColumnDefinition Width="*" />
+                  </Grid.ColumnDefinitions>
+                  <Border Style="{StaticResource KpiDisc}">
+                    <TextBlock Style="{StaticResource KpiGlyph}" Text="★"
+                               Foreground="{DynamicResource WarnBrush}" />
+                  </Border>
+                  <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                    <TextBlock x:Name="MetricVerifiedLabel" Text="VERIFIED PROXIES" Style="{StaticResource FieldLabel}" Margin="0" />
+                    <TextBlock x:Name="MetricVerified" Text="0" Style="{StaticResource MetricValue}"
                            Foreground="{DynamicResource WarnBrush}" />
+                  </StackPanel>
+                </Grid>
                 <TextBlock x:Name="MetricVerifiedCaption" Text="Passed stage two" Style="{StaticResource Caption}" />
               </StackPanel>
             </Border>
 
-            <Border Grid.Row="2" Grid.Column="2" Style="{StaticResource Card}" Padding="12">
+            <Border Grid.Row="2" Grid.Column="2" Style="{StaticResource Card}" Padding="14,12">
               <StackPanel>
-                <TextBlock x:Name="MetricStabilityLabel" Text="STABILITY" Style="{StaticResource FieldLabel}" Margin="0" />
-                <TextBlock x:Name="MetricStability" Text="—" Style="{StaticResource MetricValue}"
+                <Grid>
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="11" />
+                    <ColumnDefinition Width="*" />
+                  </Grid.ColumnDefinitions>
+                  <Border Style="{StaticResource KpiDisc}">
+                    <TextBlock Style="{StaticResource KpiGlyph}" Text="≈"
+                               Foreground="{DynamicResource AccentBrush}" />
+                  </Border>
+                  <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                    <TextBlock x:Name="MetricStabilityLabel" Text="STABILITY" Style="{StaticResource FieldLabel}" Margin="0" />
+                    <TextBlock x:Name="MetricStability" Text="—" Style="{StaticResource MetricValue}"
                            Foreground="{DynamicResource AccentBrush}" />
+                  </StackPanel>
+                </Grid>
                 <TextBlock x:Name="MetricStabilityCaption" Text="Uptime across rounds" Style="{StaticResource Caption}" />
               </StackPanel>
             </Border>
 
-            <Border Grid.Row="2" Grid.Column="4" Style="{StaticResource Card}" Padding="12">
+            <Border Grid.Row="2" Grid.Column="4" Style="{StaticResource Card}" Padding="14,12">
               <StackPanel>
-                <TextBlock x:Name="MetricElapsedLabel" Text="ELAPSED" Style="{StaticResource FieldLabel}" Margin="0" />
-                <TextBlock x:Name="MetricElapsed" Text="00:00" Style="{StaticResource MetricValue}" />
+                <Grid>
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="11" />
+                    <ColumnDefinition Width="*" />
+                  </Grid.ColumnDefinitions>
+                  <Border Style="{StaticResource KpiDisc}">
+                    <TextBlock Style="{StaticResource KpiGlyph}" Text="◷"
+                               Foreground="{DynamicResource MutedBrush}" />
+                  </Border>
+                  <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                    <TextBlock x:Name="MetricElapsedLabel" Text="ELAPSED" Style="{StaticResource FieldLabel}" Margin="0" />
+                    <TextBlock x:Name="MetricElapsed" Text="00:00" Style="{StaticResource MetricValue}" />
+                  </StackPanel>
+                </Grid>
                 <TextBlock x:Name="MetricElapsedCaption" Text="Current scan duration" Style="{StaticResource Caption}" />
               </StackPanel>
             </Border>
@@ -490,7 +601,7 @@
                       <DataGridTemplateColumn x:Name="StatusColumn" Header="STATUS" Width="96" SortMemberPath="Status">
                         <DataGridTemplateColumn.CellTemplate>
                           <DataTemplate>
-                            <Border x:Name="StatusBadge" CornerRadius="6" Padding="9,3"
+                            <Border x:Name="StatusBadge" CornerRadius="3" Padding="8,3"
                                     Background="{DynamicResource Panel2Brush}">
                               <TextBlock x:Name="StatusBadgeText"
                                          Text="{Binding Status, Converter={StaticResource StatusText}}"
@@ -548,7 +659,7 @@
 
                   <Border x:Name="EmptyState" Background="Transparent" IsHitTestVisible="False">
                     <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-                      <Border Width="46" Height="46" CornerRadius="14" Background="{DynamicResource Panel2Brush}"
+                      <Border Width="46" Height="46" CornerRadius="4" Background="{DynamicResource Panel2Brush}"
                               HorizontalAlignment="Center">
                         <TextBlock Text="◇" FontSize="19" Foreground="{DynamicResource MutedDimBrush}"
                                    HorizontalAlignment="Center" VerticalAlignment="Center" />
@@ -664,7 +775,7 @@
                     <DataGridTemplateColumn x:Name="MonitorChangeColumn" Header="CHANGE" Width="112">
                       <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
-                          <Border x:Name="ChangeBadge" CornerRadius="6" Padding="9,3"
+                          <Border x:Name="ChangeBadge" CornerRadius="3" Padding="8,3"
                                   Background="{DynamicResource Panel2Brush}">
                             <TextBlock x:Name="ChangeBadgeText" Text="{Binding ChangeText}" FontSize="11"
                                        FontWeight="SemiBold" HorizontalAlignment="Center"
@@ -690,7 +801,7 @@
 
                 <Border x:Name="MonitorEmpty" Background="Transparent" IsHitTestVisible="False">
                   <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-                    <Border Width="46" Height="46" CornerRadius="14" Background="{DynamicResource Panel2Brush}"
+                    <Border Width="46" Height="46" CornerRadius="4" Background="{DynamicResource Panel2Brush}"
                             HorizontalAlignment="Center">
                       <TextBlock Text="◎" FontSize="19" Foreground="{DynamicResource MutedDimBrush}"
                                  HorizontalAlignment="Center" VerticalAlignment="Center" />
@@ -772,7 +883,7 @@
 
               <Border x:Name="HistoryEmpty" Background="Transparent" IsHitTestVisible="False">
                 <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-                  <Border Width="46" Height="46" CornerRadius="14" Background="{DynamicResource Panel2Brush}"
+                  <Border Width="46" Height="46" CornerRadius="4" Background="{DynamicResource Panel2Brush}"
                           HorizontalAlignment="Center">
                     <TextBlock Text="▤" FontSize="19" Foreground="{DynamicResource MutedDimBrush}"
                                HorizontalAlignment="Center" VerticalAlignment="Center" />
@@ -977,6 +1088,32 @@
           </StackPanel>
         </ScrollViewer>
       </Grid>
+
+      <!-- ==================== Footer: engineered status line ====================
+           The left cell carries the human sentence (last message, progress, errors); the right
+           cell carries the numbers an operator watches: throughput, round, visible rows,
+           memory and build. Nothing here is decorative — all of it is refreshed from code. -->
+      <Border Grid.Row="3" Style="{StaticResource FooterBar}" Margin="0,12,0,0">
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <TextBlock x:Name="FooterState" Style="{StaticResource FooterText}" Text="ready" />
+          <StackPanel Grid.Column="1" Orientation="Horizontal">
+            <TextBlock x:Name="FooterRate" Style="{StaticResource FooterMeta}" Text="0/s" />
+            <TextBlock Style="{StaticResource FooterMeta}" Text="  ·  " />
+            <TextBlock x:Name="FooterRound" Style="{StaticResource FooterMeta}" Text="round —/—" />
+            <TextBlock Style="{StaticResource FooterMeta}" Text="  ·  " />
+            <TextBlock x:Name="FooterShown" Style="{StaticResource FooterMeta}" Text="" />
+            <TextBlock x:Name="FooterShownSep" Style="{StaticResource FooterMeta}" Text="  ·  "
+                       Visibility="Collapsed" />
+            <TextBlock x:Name="FooterMem" Style="{StaticResource FooterMeta}" Text="mem — MB" />
+            <TextBlock Style="{StaticResource FooterMeta}" Text="  ·  " />
+            <TextBlock x:Name="FooterVersion" Style="{StaticResource FooterMeta}" Text="v1.0.0" />
+          </StackPanel>
+        </Grid>
+      </Border>
     </Grid>
   </Grid>
 </Window>

@@ -18,7 +18,7 @@ public sealed class AppSettings
     public string Theme { get; set; } = ThemeManager.DarkMode;
 
     /// <summary>Identifier of the accent palette (see <see cref="ThemeManager.Accents"/>).</summary>
-    public string Accent { get; set; } = "blue";
+    public string Accent { get; set; } = ThemeManager.DefaultAccentId;
 
     // --------------------------------------------------------------- scanner
     public string DefaultHosts { get; set; } = "127.0.0.1";

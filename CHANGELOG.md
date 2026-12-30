@@ -2,6 +2,25 @@
 
 ## Unreleased
 
+### Changed (.NET/WPF edition) — "Graphite Console" visual pass
+The WPF appearance was rebuilt around the design the user selected from four mockups
+(`designs/*.png`); the behaviour of every section is unchanged.
+- `Themes/Palette.Dark.xaml` is now a neutral graphite scheme (`#131417` / `#1B1D21` / hairline
+  `#2A2D32`) with amber `#FFB454` as the only saturated hue; `Themes/Palette.Light.xaml` got the
+  same family in warm paper tones (`#F4F4F1`) with darkened accents, and the accent table's amber
+  entry matches it. **Amber is the shipped default accent** (`ThemeManager.DefaultAccentId`,
+  `AppSettings.Accent`), so a first run and a stale `settings.json` both land on the new identity.
+- All control geometry is squared: card/button/input/combo/chip/badge radii went from 10–18 px to
+  3–4 px, and the nav rail marks its active row with a 3 px leading bar instead of a filled pill.
+- Typography is instrument-grade: section labels, field labels, KPI values, table headers and the
+  new footer are monospaced; KPI values are 27 px, table rows are 30 px with a raised header strip.
+- New header **status pill** (`READY` / `SCANNING` / …) driven by the same switch as the sidebar
+  engine widget, so the two can never disagree.
+- New header **search box** that live-filters the results and proxies tables on raw record data
+  (host, port, state, service, protocol, label, exit) — display only, never affects a scan — and a
+  **bottom instrument line** showing throughput, round, filtered row count, memory and build.
+- Empty-state tiles and status badges squared to match.
+
 ### Added (.NET/WPF edition)
 - **Python feature parity for the scanner.** The proxy scanner now runs the same two-stage
   pipeline as `python-version/desktop_scanner.py`: an asynchronous TCP port stage streams its open

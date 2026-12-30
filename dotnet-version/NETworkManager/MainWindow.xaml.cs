@@ -89,6 +89,7 @@ public partial class MainWindow : Window
             _elapsed = _elapsed.Add(TimeSpan.FromSeconds(1));
             _ramMb = Environment.WorkingSet / 1048576.0;
             EngineRam.Text = $"mem {_ramMb:0} MB";
+            if (FooterMem is not null) FooterMem.Text = $"mem {_ramMb:0} MB";
             RefreshMetrics();
         };
         _noticeTimer.Tick += (_, _) => HideNotice();
@@ -986,21 +987,23 @@ public partial class MainWindow : Window
     private void SetEngineStatus(EngineStatus status)
     {
         _engineStatus = status;
-        EngineState.Text = status switch
+        // One switch decides wording and colour, so the sidebar widget and the header pill can
+        // never disagree. The English caption is uppercased for the pill only: Persian has no case.
+        var (persian, english, brush) = status switch
         {
-            EngineStatus.Scanning => T("در حال اسکن", "Scanning"),
-            EngineStatus.Stopping => T("در حال توقف…", "Stopping…"),
-            EngineStatus.Completed => T("تکمیل شد", "Completed"),
-            EngineStatus.Stopped => T("متوقف شد", "Stopped"),
-            EngineStatus.Error => T("خطا", "Error"),
-            _ => T("آماده", "Ready")
+            EngineStatus.Scanning => ("در حال اسکن", "Scanning", "WarnBrush"),
+            EngineStatus.Stopping => ("در حال توقف…", "Stopping", "WarnBrush"),
+            EngineStatus.Completed => ("تکمیل شد", "Completed", "MintBrush"),
+            EngineStatus.Stopped => ("متوقف شد", "Stopped", "MutedBrush"),
+            EngineStatus.Error => ("خطا", "Error", "DangerBrush"),
+            _ => ("آماده", "Ready", "MintBrush")
         };
-        EngineDot.SetResourceReference(Ellipse.FillProperty, status switch
-        {
-            EngineStatus.Scanning or EngineStatus.Stopping => "WarnBrush",
-            EngineStatus.Error => "DangerBrush",
-            _ => "MintBrush"
-        });
+        EngineState.Text = T(persian, english);
+        EngineDot.SetResourceReference(Ellipse.FillProperty, brush);
+        if (RunPillText is null) return;
+        RunPillText.Text = T(persian, english.ToUpperInvariant());
+        RunPillText.SetResourceReference(TextBlock.ForegroundProperty, brush);
+        RunPillDot.SetResourceReference(Ellipse.FillProperty, brush);
     }
 
     private void RefreshMetrics()
@@ -1024,7 +1027,94 @@ public partial class MainWindow : Window
             : _total > 0
                 ? T($"آخرین اسکن: {_checked} بررسی در {_elapsed:mm\\:ss}", $"Last scan: {_checked} checks in {_elapsed:mm\\:ss}")
                 : T("آماده برای شروع", "Idle — ready to scan");
+        RefreshFooter();
     }
+
+    // ==================================================================== footer + live filter
+
+    /// <summary>Substring typed into the header search box; empty means "show everything".</summary>
+    private string _filter = "";
+
+    /// <summary>
+    /// The bottom line is the instrument panel: engine state, what the last round did, checks per
+    /// second, round counter, memory and build. All of it is derived from live counters.
+    /// </summary>
+    private void RefreshFooter()
+    {
+        if (FooterState is null || !_uiReady) return;
+        var scanning = _scanCts is not null;
+        var seconds = Math.Max(_elapsed.TotalSeconds, 0.001);
+        FooterState.Text = T($"وضعیت: {EngineState.Text}", $"state: {EngineState.Text.ToLowerInvariant()}")
+            + "  ·  "
+            + (_total > 0
+                ? T($"{_checked} از {_total} بررسی", $"{_checked}/{_total} checks")
+                : T("بدون طرح فعال", "no active plan"));
+        FooterRate.Text = scanning
+            ? T($"{_checked / seconds:0.#}/ثانیه", $"{_checked / seconds:0.#}/s")
+            : "0/s";
+        FooterRound.Text = T($"دور {_round}" + (_totalRounds > 0 ? $"/{_totalRounds}" : ""),
+                             $"round {_round}" + (_totalRounds > 0 ? $"/{_totalRounds}" : ""));
+        FooterMem.Text = $"mem {_ramMb:0} MB";
+    }
+
+    /// <summary>How many rows survive the filter, shown only while something is hidden.</summary>
+    private void UpdateFooterFilterCount()
+    {
+        if (FooterShown is null || FooterShownSep is null) return;
+        var grid = _showProxies ? ProxyGrid : ResultsGrid;
+        if (grid is null) return;
+        var visible = grid.Items.Count;
+        var total = _showProxies ? Proxies.Count : Results.Count;
+        if (_filter.Length == 0 || visible >= total)
+        {
+            FooterShown.Text = "";
+            FooterShownSep.Visibility = Visibility.Collapsed;
+            return;
+        }
+        FooterShown.Text = T($"{visible.ToPersianDigits()} از {total.ToPersianDigits()} ردیف",
+                             $"{visible}/{total} rows");
+        FooterShownSep.Visibility = Visibility.Visible;
+    }
+
+    private void SearchBox_Changed(object sender, TextChangedEventArgs e)
+    {
+        _filter = SearchBox.Text.Trim();
+        if (SearchHint is not null)
+            SearchHint.Visibility = _filter.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+        // Filter only the two tables — the plan, the queue and the running scan are untouched.
+        if (!_uiReady) return;
+        ApplyResultFilter();
+    }
+
+    /// <summary>
+    /// Applies the header filter to whichever table is on screen. Matching runs on the raw record
+    /// (host, port, state, service, protocol, label), never on a caption, so one query works in
+    /// both UI languages and in both RTL and LTR.
+    /// </summary>
+    private void ApplyResultFilter()
+    {
+        if (!_uiReady) return;
+        var f = _filter;
+        if (f.Length == 0)
+        {
+            ResultsGrid.Items.Filter = null;
+            ProxyGrid.Items.Filter = null;
+        }
+        else
+        {
+            ResultsGrid.Items.Filter = o => o is ScanResult r && Haystack(r).Contains(f, StringComparison.OrdinalIgnoreCase);
+            ProxyGrid.Items.Filter = o => o is VerifiedProxy v && Haystack(v).Contains(f, StringComparison.OrdinalIgnoreCase);
+        }
+        ResultsGrid.Items.Refresh();
+        ProxyGrid.Items.Refresh();
+        UpdateFooterFilterCount();
+    }
+
+    private static string Haystack(ScanResult r) =>
+        $"{r.Host}:{r.Port} {r.Status} {r.Service} {r.Label} {r.Exit} {r.Banner}";
+
+    private static string Haystack(VerifiedProxy v) =>
+        $"{v.Host}:{v.Port} {v.Type} {v.ExitIp} {v.Method} {v.Checks}";
 
     /// <summary>Caption above the grids: visible rows, plus a note when the view cap dropped older ones.</summary>
     private void RefreshRowCount()
@@ -1040,6 +1130,7 @@ public partial class MainWindow : Window
             : dropped > 0
                 ? $"{count} of {stored} rows shown"
                 : count == 1 ? "1 result" : $"{count} results";
+        UpdateFooterFilterCount();
     }
 
     /// <summary>Mean stability of the endpoints that are currently up — the recurrence score.</summary>
@@ -1866,6 +1957,14 @@ public partial class MainWindow : Window
     private void ShowNotice(string text, NoticeKind kind)
     {
         NoticeText.Text = text;
+        if (_uiReady && FooterState is not null)
+            FooterState.Text = $"[{DateTime.Now:HH:mm:ss}] {kind switch
+            {
+                NoticeKind.Error => "error",
+                NoticeKind.Warning => "warn",
+                NoticeKind.Success => "ok",
+                _ => "info"
+            }}: {text}";
         var (background, border, foreground) = kind switch
         {
             NoticeKind.Success => ("MintSoftBrush", "MintBrush", "MintTextBrush"),
@@ -1926,6 +2025,14 @@ public partial class MainWindow : Window
         VersionText.Text = "v" + (Assembly.GetExecutingAssembly()
             .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion?
             .Split('+')[0] ?? "1.0.0-alpha.1");
+        FooterVersion.Text = VersionText.Text;
+
+        // ---- header: live filter + engine pill ----
+        SearchHint.Text = T("پالایش ip / پورت / سرویس", "filter ip / port / service");
+        SearchBox.ToolTip = T("پالایش زندهٔ جدول‌ها — روی خود اسکن اثری ندارد",
+                              "Live filter over the result tables — it never changes the scan");
+        SetEngineStatus(_engineStatus);   // repaints the sidebar state and the header pill together
+        ApplyResultFilter();
 
         // ---- KPI strip: the six numbers the Python status bar shows ----
         MetricTargetsLabel.Text = T("میزبان‌ها", "TARGETS");

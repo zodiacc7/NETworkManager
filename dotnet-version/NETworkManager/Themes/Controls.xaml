@@ -15,7 +15,8 @@
   <!-- ============================ Text helpers ============================ -->
   <Style x:Key="SectionLabel" TargetType="TextBlock">
     <Setter Property="Foreground" Value="{DynamicResource MutedDimBrush}" />
-    <Setter Property="FontSize" Value="11" />
+    <Setter Property="FontFamily" Value="{StaticResource MonoFont}" />
+    <Setter Property="FontSize" Value="10.5" />
     <Setter Property="FontWeight" Value="Bold" />
     <Setter Property="Margin" Value="4,0,4,10" />
   </Style>
@@ -26,17 +27,19 @@
   </Style>
 
   <Style x:Key="FieldLabel" TargetType="TextBlock">
-    <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
-    <Setter Property="FontSize" Value="11" />
+    <Setter Property="Foreground" Value="{DynamicResource MutedDimBrush}" />
+    <Setter Property="FontFamily" Value="{StaticResource MonoFont}" />
+    <Setter Property="FontSize" Value="10.5" />
     <Setter Property="FontWeight" Value="Bold" />
     <Setter Property="Margin" Value="2,0,2,7" />
   </Style>
 
   <Style x:Key="MetricValue" TargetType="TextBlock">
     <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
-    <Setter Property="FontSize" Value="24" />
+    <Setter Property="FontFamily" Value="{StaticResource MonoFont}" />
+    <Setter Property="FontSize" Value="27" />
     <Setter Property="FontWeight" Value="Bold" />
-    <Setter Property="Margin" Value="0,6,0,2" />
+    <Setter Property="Margin" Value="0,2,0,2" />
   </Style>
 
   <!-- Cells holding Latin-only content stay LTR even when the window is mirrored to RTL,
@@ -59,18 +62,18 @@
     <Setter Property="Background" Value="{DynamicResource PanelBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource StrokeBrush}" />
     <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="14" />
+    <Setter Property="CornerRadius" Value="4" />
     <Setter Property="Padding" Value="18" />
   </Style>
 
   <Style x:Key="SidebarCard" TargetType="Border" BasedOn="{StaticResource Card}">
     <Setter Property="Background" Value="{DynamicResource SidebarBrush}" />
-    <Setter Property="CornerRadius" Value="18" />
+    <Setter Property="CornerRadius" Value="4" />
   </Style>
 
   <Style x:Key="SoftPanel" TargetType="Border">
     <Setter Property="Background" Value="{DynamicResource Panel2Brush}" />
-    <Setter Property="CornerRadius" Value="12" />
+    <Setter Property="CornerRadius" Value="4" />
     <Setter Property="Padding" Value="12" />
   </Style>
 
@@ -80,11 +83,15 @@
     <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
   </Style>
 
+  <!-- The leading 3px bar is the only marker an active row gets, which keeps the rail
+       perfectly aligned with the inactive rows and reads correctly mirrored in RTL. -->
   <Style x:Key="NavItem" TargetType="Border">
     <Setter Property="Background" Value="Transparent" />
-    <Setter Property="CornerRadius" Value="9" />
-    <Setter Property="Padding" Value="12,10" />
-    <Setter Property="Margin" Value="0,0,0,4" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="3,0,0,0" />
+    <Setter Property="CornerRadius" Value="3" />
+    <Setter Property="Padding" Value="11,9" />
+    <Setter Property="Margin" Value="0,0,0,3" />
     <Setter Property="Cursor" Value="Hand" />
     <Style.Triggers>
       <Trigger Property="IsMouseOver" Value="True">
@@ -94,10 +101,12 @@
   </Style>
 
   <Style x:Key="NavItemActive" TargetType="Border">
-    <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
-    <Setter Property="CornerRadius" Value="9" />
-    <Setter Property="Padding" Value="12,10" />
-    <Setter Property="Margin" Value="0,0,0,4" />
+    <Setter Property="Background" Value="{DynamicResource Panel2Brush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+    <Setter Property="BorderThickness" Value="3,0,0,0" />
+    <Setter Property="CornerRadius" Value="3" />
+    <Setter Property="Padding" Value="11,9" />
+    <Setter Property="Margin" Value="0,0,0,3" />
     <Setter Property="Cursor" Value="Hand" />
   </Style>
 
@@ -122,7 +131,7 @@
                   Background="{TemplateBinding Background}"
                   BorderBrush="{TemplateBinding BorderBrush}"
                   BorderThickness="{TemplateBinding BorderThickness}"
-                  CornerRadius="10"
+                  CornerRadius="4"
                   SnapsToDevicePixels="True">
             <ContentPresenter x:Name="ContentSite"
                               Margin="{TemplateBinding Padding}"
@@ -189,7 +198,7 @@
                   Background="{TemplateBinding Background}"
                   BorderBrush="{TemplateBinding BorderBrush}"
                   BorderThickness="{TemplateBinding BorderThickness}"
-                  CornerRadius="10"
+                  CornerRadius="4"
                   SnapsToDevicePixels="True">
             <ScrollViewer x:Name="PART_ContentHost"
                           Margin="{TemplateBinding Padding}"
@@ -221,7 +230,7 @@
             Background="{DynamicResource InputBrush}"
             BorderBrush="{DynamicResource StrokeBrush}"
             BorderThickness="1"
-            CornerRadius="10"
+            CornerRadius="4"
             SnapsToDevicePixels="True">
       <Path x:Name="Arrow"
             Data="M 0 0 L 5 5 L 10 0"
@@ -253,7 +262,7 @@
         <ControlTemplate TargetType="ComboBoxItem">
           <Border x:Name="Row"
                   Background="Transparent"
-                  CornerRadius="7"
+                  CornerRadius="3"
                   Margin="4,2"
                   Padding="{TemplateBinding Padding}"
                   SnapsToDevicePixels="True">
@@ -311,7 +320,7 @@
                       Background="{DynamicResource PopupBrush}"
                       BorderBrush="{DynamicResource StrokeStrongBrush}"
                       BorderThickness="1"
-                      CornerRadius="10"
+                      CornerRadius="4"
                       Margin="0,4,0,0"
                       Padding="0,4"
                       MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}"
@@ -337,7 +346,7 @@
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="Thumb">
-          <Border x:Name="Bar" Background="{DynamicResource StrokeStrongBrush}" CornerRadius="4" Margin="2" />
+          <Border x:Name="Bar" Background="{DynamicResource StrokeStrongBrush}" CornerRadius="2" Margin="2" />
           <ControlTemplate.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
               <Setter TargetName="Bar" Property="Background" Value="{DynamicResource MutedDimBrush}" />
@@ -395,7 +404,7 @@
           <Border Background="{TemplateBinding Background}"
                   BorderBrush="{TemplateBinding BorderBrush}"
                   BorderThickness="{TemplateBinding BorderThickness}"
-                  CornerRadius="8"
+                  CornerRadius="4"
                   Padding="{TemplateBinding Padding}">
             <ContentPresenter />
           </Border>
@@ -428,12 +437,14 @@
   </Style>
 
   <!-- ============================ DataGrid ============================ -->
+  <!-- Column headers are set in mono on a raised strip: the table reads like an instrument log. -->
   <Style TargetType="DataGridColumnHeader">
-    <Setter Property="Background" Value="Transparent" />
-    <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
-    <Setter Property="FontSize" Value="10" />
+    <Setter Property="Background" Value="{DynamicResource Panel2Brush}" />
+    <Setter Property="Foreground" Value="{DynamicResource MutedDimBrush}" />
+    <Setter Property="FontFamily" Value="{StaticResource MonoFont}" />
+    <Setter Property="FontSize" Value="10.5" />
     <Setter Property="FontWeight" Value="Bold" />
-    <Setter Property="Padding" Value="14,10" />
+    <Setter Property="Padding" Value="12,8" />
     <Setter Property="HorizontalContentAlignment" Value="Left" />
     <Setter Property="BorderThickness" Value="0,0,0,1" />
     <Setter Property="BorderBrush" Value="{DynamicResource StrokeBrush}" />
@@ -456,7 +467,7 @@
   <Style TargetType="DataGridRow">
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
-    <Setter Property="Height" Value="36" />
+    <Setter Property="Height" Value="30" />
     <Style.Triggers>
       <Trigger Property="IsMouseOver" Value="True">
         <Setter Property="Background" Value="{DynamicResource HoverBrush}" />
@@ -471,7 +482,7 @@
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="BorderThickness" Value="0" />
     <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
-    <Setter Property="Padding" Value="14,0" />
+    <Setter Property="Padding" Value="12,0" />
     <Setter Property="FocusVisualStyle" Value="{x:Null}" />
     <Setter Property="Template">
       <Setter.Value>
@@ -508,14 +519,89 @@
     <Setter Property="IsReadOnly" Value="True" />
     <Setter Property="SelectionMode" Value="Extended" />
     <Setter Property="SelectionUnit" Value="FullRow" />
-    <Setter Property="FontSize" Value="12.5" />
-    <Setter Property="ColumnHeaderHeight" Value="36" />
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="RowHeight" Value="30" />
+    <Setter Property="ColumnHeaderHeight" Value="30" />
     <Setter Property="EnableRowVirtualization" Value="True" />
+  </Style>
+
+  <!-- ============================ Console chrome ============================ -->
+  <!-- Header status pill: the engine state has to be readable at a glance from any page, so it
+       lives next to the page title in a mono, hairline-outlined chip. -->
+  <Style x:Key="StatusPill" TargetType="Border">
+    <Setter Property="Background" Value="{DynamicResource ChipBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource StrokeBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="3" />
+    <Setter Property="Padding" Value="10,5" />
+  </Style>
+
+  <Style x:Key="StatusPillText" TargetType="TextBlock">
+    <Setter Property="FontFamily" Value="{StaticResource MonoFont}" />
+    <Setter Property="FontSize" Value="10.5" />
+    <Setter Property="FontWeight" Value="Bold" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Foreground" Value="{DynamicResource ChipTextBrush}" />
+  </Style>
+
+  <!-- Small squared icon tile used on the KPI cards. -->
+  <Style x:Key="KpiDisc" TargetType="Border">
+    <Setter Property="Width" Value="30" />
+    <Setter Property="Height" Value="30" />
+    <Setter Property="CornerRadius" Value="3" />
+    <Setter Property="Background" Value="{DynamicResource Panel2Brush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource StrokeBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+  </Style>
+
+  <Style x:Key="KpiGlyph" TargetType="TextBlock">
+    <Setter Property="FontSize" Value="14" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
+  </Style>
+
+  <!-- Header search box: mono so that an IP filter looks like the data it is filtering. -->
+  <Style x:Key="SearchField" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+    <Setter Property="FontFamily" Value="{StaticResource MonoFont}" />
+    <Setter Property="FontSize" Value="12" />
+    <!-- The header wraps this box in its own hairline border, so the control itself is flat:
+         no border, no background, no extra padding. -->
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="MinHeight" Value="0" />
+    <Setter Property="MinWidth" Value="220" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+
+  <!-- Bottom engineered status line. -->
+  <Style x:Key="FooterBar" TargetType="Border">
+    <Setter Property="Background" Value="{DynamicResource SidebarBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource StrokeBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="3" />
+    <Setter Property="Padding" Value="12,6" />
+  </Style>
+
+  <Style x:Key="FooterMeta" TargetType="TextBlock">
+    <Setter Property="FontFamily" Value="{StaticResource MonoFont}" />
+    <Setter Property="FontSize" Value="11" />
+    <Setter Property="Foreground" Value="{DynamicResource MutedDimBrush}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+
+  <Style x:Key="FooterText" TargetType="TextBlock">
+    <Setter Property="FontFamily" Value="{StaticResource MonoFont}" />
+    <Setter Property="FontSize" Value="11" />
+    <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
   </Style>
 
   <!-- ============================ Notice bar ============================ -->
   <Style x:Key="NoticeBar" TargetType="Border">
-    <Setter Property="CornerRadius" Value="10" />
+    <Setter Property="CornerRadius" Value="4" />
     <Setter Property="Padding" Value="12,9" />
     <Setter Property="Margin" Value="0,0,0,14" />
     <Setter Property="BorderThickness" Value="1" />
@@ -541,7 +627,7 @@
   <!-- Small informational pill (endpoint counts, tool state, storage path). -->
   <Style x:Key="Chip" TargetType="Border">
     <Setter Property="Background" Value="{DynamicResource ChipBrush}" />
-    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="CornerRadius" Value="3" />
     <Setter Property="Padding" Value="10,5" />
     <Setter Property="Margin" Value="0,0,8,0" />
   </Style>
@@ -590,7 +676,7 @@
                   Background="{TemplateBinding Background}"
                   BorderBrush="{TemplateBinding BorderBrush}"
                   BorderThickness="{TemplateBinding BorderThickness}"
-                  CornerRadius="10"
+                  CornerRadius="4"
                   SnapsToDevicePixels="True">
             <ScrollViewer x:Name="PART_ContentHost"
                           Margin="12,10"
@@ -659,7 +745,7 @@
       <Setter.Value>
         <ControlTemplate TargetType="CheckBox">
           <StackPanel Orientation="Horizontal" Background="Transparent">
-            <Border x:Name="Box" Width="18" Height="18" CornerRadius="5"
+            <Border x:Name="Box" Width="18" Height="18" CornerRadius="3"
                     Background="{DynamicResource InputBrush}"
                     BorderBrush="{DynamicResource StrokeStrongBrush}" BorderThickness="1"
                     VerticalAlignment="Center" SnapsToDevicePixels="True">
@@ -719,7 +805,7 @@
                   Background="{TemplateBinding Background}"
                   BorderBrush="{TemplateBinding BorderBrush}"
                   BorderThickness="{TemplateBinding BorderThickness}"
-                  CornerRadius="10" SnapsToDevicePixels="True">
+                  CornerRadius="4" SnapsToDevicePixels="True">
             <ScrollViewer x:Name="PART_ContentHost" Margin="11,8" Focusable="False"
                           VerticalScrollBarVisibility="{TemplateBinding VerticalScrollBarVisibility}" />
           </Border>

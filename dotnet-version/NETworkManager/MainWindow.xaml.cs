@@ -222,6 +222,21 @@ public partial class MainWindow : Window
         }
 
         Rules.Add(new RuleRow("198.51.100.0/24", "80,443,8080", "web", 72));
+
+        // The counters and the empty-state switcher are normally driven by engine events, which a
+        // smoke run never raises: refresh them by hand so the screenshot and the table<60 gate see
+        // the page the way a finished scan leaves it.
+        _targets = 4;
+        _total = Results.Count;
+        _checked = Results.Count;
+        _open = 4;
+        _verified = Proxies.Count;
+        _round = 1;
+        _totalRounds = 1;
+        _nextIn = 0;
+        _elapsed = TimeSpan.FromSeconds(14);
+        RefreshMetrics();
+        RefreshResultsState();
         CrashLog.Write($"smoke: seeded {Results.Count} results, {Proxies.Count} proxies");
     }
 

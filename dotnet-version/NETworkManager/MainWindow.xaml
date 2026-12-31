@@ -457,17 +457,21 @@
           <!-- ============ band 3 · results across the full width ============ -->
           <Border Grid.Row="2" x:Name="ResultsHost" Style="{StaticResource Card}" Padding="0">
             <DockPanel>
-              <Grid DockPanel.Dock="Top" Margin="16,12,16,6">
+              <!-- one toolbar line: title · live hint · view tabs -->
+              <Grid DockPanel.Dock="Top" Margin="16,12,16,8">
                 <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="14" />
                   <ColumnDefinition Width="*" />
                   <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <StackPanel>
-                  <TextBlock x:Name="ResultsTitle" Text="Scan Results" Style="{StaticResource CardTitle}" />
-                  <TextBlock x:Name="ResultsHint" Text="Live results appear here as checks complete."
-                             Style="{StaticResource Caption}" Margin="0,4,0,0" />
-                </StackPanel>
-                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock x:Name="ResultsTitle" Text="Scan Results" Style="{StaticResource CardTitle}"
+                           VerticalAlignment="Center" />
+                <Border Grid.Column="1" Width="1" Margin="0,3" VerticalAlignment="Stretch"
+                        Background="{DynamicResource GridLineBrush}" />
+                <TextBlock Grid.Column="2" x:Name="ResultsHint" Text="Live results appear here as checks complete."
+                           Style="{StaticResource Caption}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
                   <TextBlock x:Name="ProxyCount" Style="{StaticResource Caption}" Margin="0,0,12,0" Text="0" />
                   <Button x:Name="ViewEndpointsButton" Content="Endpoints" Click="ViewEndpoints_Click"
                           Style="{StaticResource TabButtonActive}" />
@@ -477,13 +481,21 @@
                 </StackPanel>
               </Grid>
 
-              <!-- run controls + exports -->
-              <Grid DockPanel.Dock="Top" Margin="16,0,16,10">
+              <!-- one control line: progress on the left, exports and panels on the right -->
+              <Grid DockPanel.Dock="Top" Margin="16,0,16,8">
                 <Grid.ColumnDefinitions>
-                  <ColumnDefinition Width="Auto" />
                   <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="18" />
                   <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
+                <StackPanel VerticalAlignment="Center">
+                  <ProgressBar x:Name="ScanProgress" Maximum="1" Value="0" />
+                  <DockPanel Margin="0,6,0,0">
+                    <TextBlock x:Name="ResultsCount" DockPanel.Dock="Right" Text="0 results"
+                               Style="{StaticResource Caption}" />
+                    <TextBlock x:Name="ProgressLabel" Text="Idle" Style="{StaticResource Caption}" />
+                  </DockPanel>
+                </StackPanel>
                 <WrapPanel Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center">
                   <Button x:Name="ExportCsvButton" Content="CSV" Click="ExportCsv_Click"
                           Style="{StaticResource GhostButton}" MinWidth="0" Padding="12,0" />
@@ -507,15 +519,6 @@
                           Style="{StaticResource GhostButton}" MinWidth="0" Padding="12,0" />
                 </WrapPanel>
               </Grid>
-
-              <StackPanel DockPanel.Dock="Top" Margin="16,0,16,8">
-                <ProgressBar x:Name="ScanProgress" Maximum="1" Value="0" />
-                <DockPanel Margin="0,7,0,0">
-                  <TextBlock x:Name="ResultsCount" DockPanel.Dock="Right" Text="0 results"
-                             Style="{StaticResource Caption}" />
-                  <TextBlock x:Name="ProgressLabel" Text="Idle" Style="{StaticResource Caption}" />
-                </DockPanel>
-              </StackPanel>
 
               <!-- Per-target queue: a power feature, so it lives behind a toggle in the results toolbar
                    instead of eating a third of the first screen. -->

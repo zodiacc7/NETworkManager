@@ -14,8 +14,10 @@ jobs:
   build:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      # Current majors: v4 of these actions still declares the Node.js 20 runtime, which
+      # GitHub deprecated (every run logs a warning) and will stop being supported.
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
       - name: Restore
@@ -101,13 +103,13 @@ jobs:
           if ($all -notmatch 'smoke: constructed') { throw "MainWindow never finished constructing (see the log above)" }
           "startup smoke test passed"
       - name: Upload lightweight package
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: NETworkManager-dotnet-framework-dependent-win-x64
           path: artifacts/NETworkManager-dotnet-framework-dependent-win-x64/
           if-no-files-found: error
       - name: Upload standalone package
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: NETworkManager-dotnet-self-contained-win-x64
           path: artifacts/NETworkManager-dotnet-self-contained-win-x64/

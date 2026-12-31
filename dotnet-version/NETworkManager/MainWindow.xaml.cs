@@ -249,15 +249,15 @@ public partial class MainWindow : Window
             var bitmap = new RenderTargetBitmap(width, height, 96 * scale, 96 * scale, PixelFormats.Pbgra32);
             bitmap.Render(this);
 
-            var full = Path.GetFullPath(path);
-            var directory = Path.GetDirectoryName(full);
+            var full = System.IO.Path.GetFullPath(path); // System.Windows.Shapes.Path shadows Path
+            var directory = System.IO.Path.GetDirectoryName(full);
             if (!string.IsNullOrEmpty(directory)) Directory.CreateDirectory(directory);
 
             var encoder = new PngBitmapEncoder();
             encoder.Frames.Add(BitmapFrame.Create(bitmap));
             using (var stream = File.Create(full)) encoder.Save(stream);
 
-            CrashLog.Write($"shot: ok {width}x{height} -> {Path.GetFileName(full)}");
+            CrashLog.Write($"shot: ok {width}x{height} -> {System.IO.Path.GetFileName(full)}");
         }
         catch (Exception ex)
         {

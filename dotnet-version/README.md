@@ -51,6 +51,13 @@ GitHub Actions builds two separate packages:
 
 Both are published as single-file Release builds. Download the matching artifact from the successful [.NET Windows CI workflow run](https://github.com/zodiacc7/NETworkManager/actions/workflows/dotnet-ci.yml).
 
+The smoke run also publishes a third artifact, **`scanner-page-screenshot`**: the built window
+rasterised by `RenderTargetBitmap` at 1.5x with the result grids seeded from RFC 5737
+documentation addresses. It is the real WPF layout — not a mockup — rendered on the build
+machine, and it is the fastest way to review a visual change without installing anything. The
+same run logs one `layout:` line with the measured height of every band; the workflow fails if
+that line does not read `layout: ok`.
+
 ## Visual design
 
 The look is **"Graphite Console"**, chosen from four mockups in `designs/` (A Midnight Studio,
@@ -71,6 +78,21 @@ reference for the shipped appearance.
   `SCANNING` / `STOPPING` / `COMPLETED` / `STOPPED` / `ERROR`) sits beside the page title, and a
   bottom instrument line shows throughput, round counter, visible rows under the filter, memory and
   build version — every value refreshed from live counters.
+- **The scanner is three bands, not three columns.** Across the top a single hairline strip
+  carries the six live counters (targets, checked, open, verified, stability, elapsed) with a 24 px
+  status disc each; below it one row holds the two working cards — **Scan plan** (target grammar,
+  port expression, saved methods, run mode) on the left and **Scan options** (stage-two protocols,
+  timeouts, rounds, concurrency, interval, behaviour toggles, safety note, Start/Stop) on the
+  right; the results table then takes the full remaining width. Nothing about the scan plan is
+  hidden behind a dialog or a settings page.
+- **The results card has one toolbar line and one control line.** Title, live hint, the
+  endpoints/verified-proxies tabs, the progress bar, the export and clipboard buttons and the
+  `Queue`/`Log` panels all sit on two rows, because every row of chrome there is a row taken from
+  the table. The per-target queue and the event log are folded away until asked for.
+- **Layout is a build assertion, not a hope.** While the smoke test runs, `LogScannerLayout()`
+  measures the strip, both plan cards, the results card and the area left for the table, and writes
+  `layout: ok` (or `layout: BAD` with the numbers). CI throws on anything but `ok`, so a change
+  that silently squeezes the results table out of the window fails the build.
 - **Live result filter.** The search box in the header filters the result and proxy tables on
   `host:port`, state, service, protocol, label and exit address. It matches raw data, so the same
   query works in both UI languages, and it never changes what the engine scans.
@@ -98,7 +120,7 @@ reference for the shipped appearance.
 
 | Section | What it does |
 | --- | --- |
-| **Proxy Scanner** | The full pipeline: hosts × ports TCP stage, live HTTP/SOCKS5/SOCKS4a verification stage, editable port methods, per-target rule queue, run modes, stability tracking, live rows, six metric cards, progress, event log and CSV / proxy / JSON exports. |
+| **Proxy Scanner** | The full pipeline: hosts × ports TCP stage, live HTTP/SOCKS5/SOCKS4a verification stage, editable port methods, per-target rule queue, run modes, stability tracking, live rows, a hairline metric strip, progress, event log and CSV / proxy / JSON exports. |
 | **Live Monitor** | Re-runs the selected host/port set on an interval and logs every open→closed / closed→open transition with latency. |
 | **Scan History** | Finished scans archived as JSON under `%APPDATA%\NETworkManager\history`; load back into the scanner, delete, clear (two-step confirm), open folder. |
 | **Network Tools** | Ping, traceroute (TTL walk), DNS/A/AAAA + PTR lookup, local adapter inventory and Wake-on-LAN, streamed into a themed console. BCL only — no elevation, no external processes. |

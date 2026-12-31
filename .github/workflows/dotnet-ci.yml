@@ -108,10 +108,13 @@ jobs:
           # Layout gate: the app measures the real scanner geometry (band, plan, options, table)
           # and writes one "layout:" line. A build that compiles but squeezes the results table
           # into a few rows - the defect the old three-card column had - fails here instead.
-          $layout = ($all -split "\r?\n" | Where-Object { $_ -match 'layout: ' } | Select-Object -Last 1)
-          if (-not $layout) { throw "the smoke run never reported scanner layout geometry" }
-          Write-Output "::notice::$layout"
-          if ($layout -notmatch 'layout: ok') { throw "scanner layout regression: $layout" }
+          # The app logs one line before and one after seeding; every one of them has to be ok,
+          # otherwise a broken empty state could hide behind a healthy populated one.
+          $layoutLines = @($all -split "\r?\n" | Where-Object { $_ -match 'layout: ' })
+          if ($layoutLines.Count -eq 0) { throw "the smoke run never reported scanner layout geometry" }
+          foreach ($layout in $layoutLines) { Write-Output "::notice::$layout" }
+          $layoutBad = @($layoutLines | Where-Object { $_ -notmatch 'layout: ok' })
+          if ($layoutBad.Count -gt 0) { throw "scanner layout regression: $($layoutBad -join ' | ')" }
           # Missing shot is a warning only: layout proof must not depend on the rasteriser.
           $shot = ($all -split "\r?\n" | Where-Object { $_ -match 'shot: ' } | Select-Object -Last 1)
           if ($shot -match 'shot: ok') { Write-Output "::notice::$shot" }

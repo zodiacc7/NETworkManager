@@ -655,17 +655,20 @@
                   </DataGrid.Columns>
                 </DataGrid>
 
+                <!-- The results area is ~100px tall at CI's smallest window, so the empty state has
+                     to fit that: one small mark, one line of title, one line of hint. -->
                 <Border x:Name="EmptyState" Background="Transparent" IsHitTestVisible="False">
-                  <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-                    <Border Width="46" Height="46" CornerRadius="4" Background="{DynamicResource Panel2Brush}"
+                  <StackPanel x:Name="EmptyContent" HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <Border Width="34" Height="34" CornerRadius="4" Background="{DynamicResource Panel2Brush}"
                             HorizontalAlignment="Center">
-                      <TextBlock Text="◇" FontSize="19" Foreground="{DynamicResource MutedDimBrush}"
+                      <TextBlock Text="◇" FontSize="15" Foreground="{DynamicResource MutedDimBrush}"
                                  HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>
-                    <TextBlock x:Name="EmptyTitle" Text="No results yet" FontWeight="SemiBold"
-                               HorizontalAlignment="Center" Margin="0,12,0,4" />
-                    <TextBlock x:Name="EmptyHint" Style="{StaticResource Caption}" MaxWidth="430"
-                               TextAlignment="Center" TextWrapping="Wrap" HorizontalAlignment="Center"
+                    <TextBlock x:Name="EmptyTitle" Text="No results yet" FontWeight="SemiBold" FontSize="13"
+                               HorizontalAlignment="Center" Margin="0,8,0,3" />
+                    <TextBlock x:Name="EmptyHint" Style="{StaticResource Caption}" FontSize="11" MaxWidth="560"
+                               TextAlignment="Center" TextTrimming="CharacterEllipsis"
+                               HorizontalAlignment="Center"
                                Text="Enter one or more authorized hosts and start a scan." />
                   </StackPanel>
                 </Border>

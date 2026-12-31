@@ -144,6 +144,9 @@ public partial class MainWindow : Window
             smoke.Tick += (_, _) =>
             {
                 smoke.Stop();
+                // Twice on purpose: once with the empty state the user actually sees first, and once
+                // with rows in the grids, because a collapsed table reports a height of zero.
+                LogScannerLayout();
                 SeedSmokeRows();
                 LogScannerLayout();
                 CaptureSmokeShot();
@@ -173,6 +176,9 @@ public partial class MainWindow : Window
         if (ResultsHost.ActualHeight < 150) bad.Add("results<150");
         if (ResultsArea.ActualHeight < 40) bad.Add("area<40");
         if (ResultsGrid.IsVisible && ResultsGrid.ActualHeight < 60) bad.Add("table<60");
+        // The empty state is what the user actually sees before the first row: if its content is
+        // taller than the host, it is being clipped by the bands above it.
+        if (EmptyContent.IsVisible && EmptyContent.ActualHeight > EmptyState.ActualHeight + 1) bad.Add("empty-clip");
         if (TargetsBox.ActualHeight < 100) bad.Add("targets<100");
         if (TargetsBox.ActualWidth < 180) bad.Add("targets-w<180");
         if (ScannerBand.ActualHeight > 470) bad.Add("band>470");

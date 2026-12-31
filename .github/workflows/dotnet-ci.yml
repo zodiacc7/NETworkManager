@@ -101,7 +101,14 @@ jobs:
           $all = Get-Content $log -Raw
           if ($all -match 'UNHANDLED') { throw "unhandled exception during startup (see the log above)" }
           if ($all -notmatch 'smoke: constructed') { throw "MainWindow never finished constructing (see the log above)" }
-          "startup smoke test passed"
+          # Layout gate: the app measures the real scanner geometry (band, plan, options, table)
+          # and writes one "layout:" line. A build that compiles but squeezes the results table
+          # into a few rows - the defect the old three-card column had - fails here instead.
+          $layout = ($all -split "\r?\n" | Where-Object { $_ -match 'layout: ' } | Select-Object -Last 1)
+          if (-not $layout) { throw "the smoke run never reported scanner layout geometry" }
+          Write-Output "::notice::$layout"
+          if ($layout -notmatch 'layout: ok') { throw "scanner layout regression: $layout" }
+          "startup smoke test passed (layout verified)"
       - name: Upload lightweight package
         uses: actions/upload-artifact@v7
         with:

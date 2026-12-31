@@ -143,12 +143,38 @@ public partial class MainWindow : Window
             smoke.Tick += (_, _) =>
             {
                 smoke.Stop();
+                LogScannerLayout();
                 CrashLog.Write($"smoke: constructed and closing after {smokeMs} ms");
                 Close();
             };
             smoke.Start();
         }
         CrashLog.Write($"window: constructed (language {_settings.Language}, theme {_settings.Theme}, accent {_settings.Accent})");
+    }
+
+    /// <summary>
+    /// Reports the real measured geometry of the scanner page, so CI can fail a layout that
+    /// squeezes the tables — the defect the old three-card column had, which no compiler can see.
+    /// The smoke-test step asserts the line reads "layout: ok".
+    /// </summary>
+    private void LogScannerLayout()
+    {
+        static string Px(FrameworkElement? e) => e is null
+            ? "-"
+            : e.ActualWidth.ToString("0", CultureInfo.InvariantCulture) + "x"
+              + e.ActualHeight.ToString("0", CultureInfo.InvariantCulture);
+
+        var bad = new List<string>();
+        if (ResultsGrid.ActualHeight < 80) bad.Add("table<80");
+        if (TargetsBox.ActualHeight < 100) bad.Add("targets<100");
+        if (TargetsBox.ActualWidth < 180) bad.Add("targets-w<180");
+        if (ScannerBand.ActualHeight > 480) bad.Add("band>480");
+        if (QueuePanel.Visibility != Visibility.Collapsed) bad.Add("queue-open");
+
+        CrashLog.Write($"layout: {(bad.Count == 0 ? "ok" : "BAD " + string.Join(",", bad))}"
+            + $" window={Px(this)} strip={Px(MetricStripHost)} band={Px(ScannerBand)}"
+            + $" plan={Px(PlanHost)} options={Px(OptionsHost)} results={Px(ResultsHost)}"
+            + $" table={Px(ResultsGrid)} targets={Px(TargetsBox)}");
     }
 
     // ==================================================================== navigation
@@ -575,6 +601,13 @@ public partial class MainWindow : Window
     private string ProxyHeaderFor(int count) => _isPersian
         ? $"{count.ToPersianDigits()} پراکسی"
         : count == 1 ? "1 proxy" : $"{count} proxies";
+
+    private void QueueToggle_Click(object sender, RoutedEventArgs e)
+    {
+        QueuePanel.Visibility = QueuePanel.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
+        QueueToggleButton.Style = (Style)FindResource(QueuePanel.Visibility == Visibility.Visible ? "TabButtonActive" : "TabButton");
+        if (QueuePanel.Visibility == Visibility.Visible) RuleTargetBox.Focus();
+    }
 
     private void LogToggle_Click(object sender, RoutedEventArgs e)
     {
@@ -2109,6 +2142,8 @@ public partial class MainWindow : Window
         OpenOutputButton.ToolTip = T("باز کردن پوشهٔ خروجی", "Open the output folder");
         LogToggleButton.Content = T("لاگ", "Log");
         LogToggleButton.ToolTip = T("نمایش یا پنهان کردن رویدادهای اسکن", "Show or hide the scan log");
+        QueueToggleButton.Content = T("صف قواعد", "Queue");
+        QueueToggleButton.ToolTip = T("نمایش یا پنهان کردن صف قواعد هر میزبان", "Show or hide the per-target rule queue");
         ViewEndpointsButton.Content = T("نقطه‌ها", "Endpoints");
         ViewProxiesButton.Content = T("پراکسی معتبر", "Verified proxies");
 

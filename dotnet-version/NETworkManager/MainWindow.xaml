@@ -186,495 +186,489 @@
         <Grid x:Name="PageScanner">
           <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" MinHeight="200" />
           </Grid.RowDefinitions>
 
-          <!-- KPI cards -->
-          <Grid Grid.Row="0" Margin="0,0,0,16">
-            <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="*" />
-              <ColumnDefinition Width="12" />
-              <ColumnDefinition Width="*" />
-              <ColumnDefinition Width="12" />
-              <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
-            <Grid.RowDefinitions>
-              <RowDefinition Height="Auto" />
-              <RowDefinition Height="10" />
-              <RowDefinition Height="Auto" />
-            </Grid.RowDefinitions>
-
-            <Border Grid.Row="0" Grid.Column="0" Style="{StaticResource Card}" Padding="14,12">
-              <StackPanel>
+          <!-- ============ band 1 · metric strip: one row of hairline cells ============
+               The same six numbers the Python status bar prints, but as one ~78px band instead of
+               six boxes in two rows — the height goes back to the tables. -->
+          <Border Grid.Row="0" x:Name="MetricStripHost" Style="{StaticResource MetricStrip}" Margin="0,0,0,12">
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+              </Grid.ColumnDefinitions>
+              <Border Grid.Column="0" Padding="14,10" BorderThickness="0"
+                      BorderBrush="{DynamicResource GridLineBrush}">
                 <Grid>
                   <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="11" />
-                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" /><ColumnDefinition Width="10" /><ColumnDefinition Width="*" />
                   </Grid.ColumnDefinitions>
-                  <Border Style="{StaticResource KpiDisc}">
-                    <TextBlock Style="{StaticResource KpiGlyph}" Text="#"
-                               Foreground="{DynamicResource AccentBrush}" />
+                  <Border Style="{StaticResource KpiDisc}" Width="24" Height="24">
+                    <TextBlock Style="{StaticResource KpiGlyph}" FontSize="12" Text="#" Foreground="{DynamicResource AccentBrush}" />
                   </Border>
-                  <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                  <StackPanel Grid.Column="2">
                     <TextBlock x:Name="MetricTargetsLabel" Text="TARGETS" Style="{StaticResource FieldLabel}" Margin="0" />
-                    <TextBlock x:Name="MetricTargets" Text="0" Style="{StaticResource MetricValue}" />
+                    <TextBlock x:Name="MetricTargets" Style="{StaticResource MetricValue}" FontSize="21" Margin="0,2,0,0" />
+                    <TextBlock x:Name="MetricTargetsCaption" Text="Hosts in this plan" Style="{StaticResource Caption}" FontSize="10"
+                               Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
                   </StackPanel>
                 </Grid>
-                <TextBlock x:Name="MetricTargetsCaption" Text="Hosts in this scan" Style="{StaticResource Caption}" />
-              </StackPanel>
-            </Border>
-
-            <Border Grid.Row="0" Grid.Column="2" Style="{StaticResource Card}" Padding="14,12">
-              <StackPanel>
+              </Border>
+              <Border Grid.Column="1" Padding="14,10" BorderThickness="1,0,0,0"
+                      BorderBrush="{DynamicResource GridLineBrush}">
                 <Grid>
                   <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="11" />
-                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" /><ColumnDefinition Width="10" /><ColumnDefinition Width="*" />
                   </Grid.ColumnDefinitions>
-                  <Border Style="{StaticResource KpiDisc}">
-                    <TextBlock Style="{StaticResource KpiGlyph}" Text="✓"
-                               Foreground="{DynamicResource MutedBrush}" />
+                  <Border Style="{StaticResource KpiDisc}" Width="24" Height="24">
+                    <TextBlock Style="{StaticResource KpiGlyph}" FontSize="12" Text="✓" Foreground="{DynamicResource MutedBrush}" />
                   </Border>
-                  <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                  <StackPanel Grid.Column="2">
                     <TextBlock x:Name="MetricCheckedLabel" Text="CHECKED" Style="{StaticResource FieldLabel}" Margin="0" />
-                    <TextBlock x:Name="MetricChecked" Text="0" Style="{StaticResource MetricValue}" />
+                    <TextBlock x:Name="MetricChecked" Style="{StaticResource MetricValue}" FontSize="21" Margin="0,2,0,0" />
+                    <TextBlock x:Name="MetricCheckedCaption" Text="Completed checks" Style="{StaticResource Caption}" FontSize="10"
+                               Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
                   </StackPanel>
                 </Grid>
-                <TextBlock x:Name="MetricCheckedCaption" Text="Completed checks" Style="{StaticResource Caption}" />
-              </StackPanel>
-            </Border>
-
-            <Border Grid.Row="0" Grid.Column="4" Style="{StaticResource Card}" Padding="14,12">
-              <StackPanel>
+              </Border>
+              <Border Grid.Column="2" Padding="14,10" BorderThickness="1,0,0,0"
+                      BorderBrush="{DynamicResource GridLineBrush}">
                 <Grid>
                   <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="11" />
-                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" /><ColumnDefinition Width="10" /><ColumnDefinition Width="*" />
                   </Grid.ColumnDefinitions>
-                  <Border Style="{StaticResource KpiDisc}">
-                    <TextBlock Style="{StaticResource KpiGlyph}" Text="▲"
-                               Foreground="{DynamicResource MintBrush}" />
+                  <Border Style="{StaticResource KpiDisc}" Width="24" Height="24">
+                    <TextBlock Style="{StaticResource KpiGlyph}" FontSize="12" Text="▲" Foreground="{DynamicResource MintBrush}" />
                   </Border>
-                  <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                  <StackPanel Grid.Column="2">
                     <TextBlock x:Name="MetricOpenLabel" Text="OPEN PORTS" Style="{StaticResource FieldLabel}" Margin="0" />
-                    <TextBlock x:Name="MetricOpen" Text="0" Style="{StaticResource MetricValue}"
+                    <TextBlock x:Name="MetricOpen" Style="{StaticResource MetricValue}" FontSize="21" Margin="0,2,0,0"
                            Foreground="{DynamicResource MintBrush}" />
+                    <TextBlock x:Name="MetricOpenCaption" Text="Reachable endpoints" Style="{StaticResource Caption}" FontSize="10"
+                               Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
                   </StackPanel>
                 </Grid>
-                <TextBlock x:Name="MetricOpenCaption" Text="Reachable endpoints" Style="{StaticResource Caption}" />
-              </StackPanel>
-            </Border>
-
-            <Border Grid.Row="2" Grid.Column="0" Style="{StaticResource Card}" Padding="14,12">
-              <StackPanel>
+              </Border>
+              <Border Grid.Column="3" Padding="14,10" BorderThickness="1,0,0,0"
+                      BorderBrush="{DynamicResource GridLineBrush}">
                 <Grid>
                   <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="11" />
-                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" /><ColumnDefinition Width="10" /><ColumnDefinition Width="*" />
                   </Grid.ColumnDefinitions>
-                  <Border Style="{StaticResource KpiDisc}">
-                    <TextBlock Style="{StaticResource KpiGlyph}" Text="★"
-                               Foreground="{DynamicResource WarnBrush}" />
+                  <Border Style="{StaticResource KpiDisc}" Width="24" Height="24">
+                    <TextBlock Style="{StaticResource KpiGlyph}" FontSize="12" Text="★" Foreground="{DynamicResource WarnBrush}" />
                   </Border>
-                  <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                  <StackPanel Grid.Column="2">
                     <TextBlock x:Name="MetricVerifiedLabel" Text="VERIFIED PROXIES" Style="{StaticResource FieldLabel}" Margin="0" />
-                    <TextBlock x:Name="MetricVerified" Text="0" Style="{StaticResource MetricValue}"
+                    <TextBlock x:Name="MetricVerified" Style="{StaticResource MetricValue}" FontSize="21" Margin="0,2,0,0"
                            Foreground="{DynamicResource WarnBrush}" />
+                    <TextBlock x:Name="MetricVerifiedCaption" Text="Passed stage two" Style="{StaticResource Caption}" FontSize="10"
+                               Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
                   </StackPanel>
                 </Grid>
-                <TextBlock x:Name="MetricVerifiedCaption" Text="Passed stage two" Style="{StaticResource Caption}" />
-              </StackPanel>
-            </Border>
-
-            <Border Grid.Row="2" Grid.Column="2" Style="{StaticResource Card}" Padding="14,12">
-              <StackPanel>
+              </Border>
+              <Border Grid.Column="4" Padding="14,10" BorderThickness="1,0,0,0"
+                      BorderBrush="{DynamicResource GridLineBrush}">
                 <Grid>
                   <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="11" />
-                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" /><ColumnDefinition Width="10" /><ColumnDefinition Width="*" />
                   </Grid.ColumnDefinitions>
-                  <Border Style="{StaticResource KpiDisc}">
-                    <TextBlock Style="{StaticResource KpiGlyph}" Text="≈"
-                               Foreground="{DynamicResource AccentBrush}" />
+                  <Border Style="{StaticResource KpiDisc}" Width="24" Height="24">
+                    <TextBlock Style="{StaticResource KpiGlyph}" FontSize="12" Text="≈" Foreground="{DynamicResource AccentBrush}" />
                   </Border>
-                  <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                  <StackPanel Grid.Column="2">
                     <TextBlock x:Name="MetricStabilityLabel" Text="STABILITY" Style="{StaticResource FieldLabel}" Margin="0" />
-                    <TextBlock x:Name="MetricStability" Text="—" Style="{StaticResource MetricValue}"
+                    <TextBlock x:Name="MetricStability" Style="{StaticResource MetricValue}" FontSize="21" Margin="0,2,0,0"
                            Foreground="{DynamicResource AccentBrush}" />
+                    <TextBlock x:Name="MetricStabilityCaption" Text="Uptime across rounds" Style="{StaticResource Caption}" FontSize="10"
+                               Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
                   </StackPanel>
                 </Grid>
-                <TextBlock x:Name="MetricStabilityCaption" Text="Uptime across rounds" Style="{StaticResource Caption}" />
-              </StackPanel>
-            </Border>
-
-            <Border Grid.Row="2" Grid.Column="4" Style="{StaticResource Card}" Padding="14,12">
-              <StackPanel>
+              </Border>
+              <Border Grid.Column="5" Padding="14,10" BorderThickness="1,0,0,0"
+                      BorderBrush="{DynamicResource GridLineBrush}">
                 <Grid>
                   <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="11" />
-                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" /><ColumnDefinition Width="10" /><ColumnDefinition Width="*" />
                   </Grid.ColumnDefinitions>
-                  <Border Style="{StaticResource KpiDisc}">
-                    <TextBlock Style="{StaticResource KpiGlyph}" Text="◷"
-                               Foreground="{DynamicResource MutedBrush}" />
+                  <Border Style="{StaticResource KpiDisc}" Width="24" Height="24">
+                    <TextBlock Style="{StaticResource KpiGlyph}" FontSize="12" Text="◷" Foreground="{DynamicResource MutedBrush}" />
                   </Border>
-                  <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                  <StackPanel Grid.Column="2">
                     <TextBlock x:Name="MetricElapsedLabel" Text="ELAPSED" Style="{StaticResource FieldLabel}" Margin="0" />
-                    <TextBlock x:Name="MetricElapsed" Text="00:00" Style="{StaticResource MetricValue}" />
+                    <TextBlock x:Name="MetricElapsed" Style="{StaticResource MetricValue}" FontSize="21" Margin="0,2,0,0" />
+                    <TextBlock x:Name="MetricElapsedCaption" Text="Current scan duration" Style="{StaticResource Caption}" FontSize="10"
+                               Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
                   </StackPanel>
                 </Grid>
-                <TextBlock x:Name="MetricElapsedCaption" Text="Current scan duration" Style="{StaticResource Caption}" />
-              </StackPanel>
-            </Border>
-          </Grid>
+              </Border>
+            </Grid>
+          </Border>
 
-          <!-- Plan + queue + options on the left, results on the right -->
-          <Grid Grid.Row="1">
+          <!-- ============ band 2 · the plan on the left, how hard to push on the right ============
+               One horizontal sweep instead of a narrow column holding three stacked cards: hosts /
+               ports / method / mode live in the plan card, stage-two tuning in the options card, and
+               the per-target queue moved into the results card behind a toolbar toggle. -->
+          <Grid Grid.Row="1" x:Name="ScannerBand" Margin="0,0,0,12">
             <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="38*" MinWidth="360" />
-              <ColumnDefinition Width="6" />
-              <ColumnDefinition Width="62*" MinWidth="400" />
+              <ColumnDefinition Width="1.1*" MinWidth="520" />
+              <ColumnDefinition Width="12" />
+              <ColumnDefinition Width="1.25*" MinWidth="470" />
             </Grid.ColumnDefinitions>
 
-            <ScrollViewer Grid.Column="0" VerticalScrollBarVisibility="Auto" Padding="0,0,4,0">
-              <StackPanel>
+            <!-- scan plan: one form with a wide host field -->
+            <Border Grid.Column="0" x:Name="PlanHost" Style="{StaticResource Card}" Padding="16">
+              <DockPanel>
+                <TextBlock x:Name="PlanTitle" Text="Scan plan" Style="{StaticResource CardTitle}"
+                           DockPanel.Dock="Top" Margin="0,0,0,12" />
+                <Grid>
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="16" />
+                    <ColumnDefinition Width="224" />
+                  </Grid.ColumnDefinitions>
 
-                <!-- scan plan -->
-                <Border Style="{StaticResource Card}" Padding="16" Margin="0,0,0,14">
-                  <StackPanel>
-                    <TextBlock x:Name="PlanTitle" Text="Scan plan" Style="{StaticResource CardTitle}" />
+                  <DockPanel Grid.Column="0">
+                    <TextBlock x:Name="TargetsLabel" Text="TARGET HOSTS / IPs" Style="{StaticResource FieldLabel}"
+                               DockPanel.Dock="Top" />
+                    <TextBlock x:Name="MethodDescription" DockPanel.Dock="Bottom" Style="{StaticResource Caption}"
+                               Margin="2,8,0,0" TextWrapping="Wrap"
+                               Text="Hosts listed here are scanned with the port set above." />
+                    <TextBox x:Name="TargetsBox" Style="{StaticResource MultilineBox}" Text="127.0.0.1"
+                             MinHeight="132" FlowDirection="LeftToRight" TextChanged="TargetsBox_Changed" />
+                  </DockPanel>
 
-                    <TextBlock x:Name="MethodLabel" Text="METHOD / PROFILE" Style="{StaticResource FieldLabel}" Margin="2,14,2,7" />
+                  <StackPanel Grid.Column="2">
+                    <TextBlock x:Name="PortsLabel" Text="PORTS (RANGES ALLOWED)" Style="{StaticResource FieldLabel}" />
+                    <TextBox x:Name="PortsBox" Text="80,443,1080,3128,8080,8443" FlowDirection="LeftToRight"
+                             TextChanged="PortsBox_Changed" />
+                    <TextBlock x:Name="PortsCount" Style="{StaticResource Caption}" Margin="2,5,0,0"
+                               Text="0 ports selected" />
+
+                    <TextBlock x:Name="MethodLabel" Text="METHOD / PROFILE" Style="{StaticResource FieldLabel}"
+                               Margin="2,12,2,6" />
                     <DockPanel>
-                      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="8,0,0,0">
+                      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="6,0,0,0">
                         <Button x:Name="MethodAddButton" Content="+" Click="MethodAdd_Click"
                                 Style="{StaticResource IconCircleButton}" ToolTip="Save the ports below as a new method" />
-                        <Border Width="6" />
+                        <Border Width="4" />
                         <Button x:Name="MethodRemoveButton" Content="−" Click="MethodRemove_Click"
                                 Style="{StaticResource IconCircleButton}" ToolTip="Delete the selected method" />
-                        <Border Width="6" />
+                        <Border Width="4" />
                         <Button x:Name="MethodResetButton" Content="↺" Click="MethodReset_Click"
                                 Style="{StaticResource IconCircleButton}" ToolTip="Restore the built-in methods" />
                       </StackPanel>
                       <ComboBox x:Name="MethodBox" SelectionChanged="Method_SelectionChanged" />
                     </DockPanel>
 
-                    <TextBlock x:Name="PortsLabel" Text="PORTS (RANGES ALLOWED)" Style="{StaticResource FieldLabel}" Margin="2,14,2,7" />
-                    <TextBox x:Name="PortsBox" Text="80,443,1080,3128,8080,8443" FlowDirection="LeftToRight"
-                             TextChanged="PortsBox_Changed" />
-                    <TextBlock x:Name="PortsCount" Style="{StaticResource Caption}" Margin="2,6,0,0" Text="0 ports selected" />
-
-                    <TextBlock x:Name="TargetsLabel" Text="TARGET HOSTS / IPs" Style="{StaticResource FieldLabel}" Margin="2,14,2,7" />
-                    <TextBox x:Name="TargetsBox" Style="{StaticResource MultilineBox}" Text="127.0.0.1"
-                             FlowDirection="LeftToRight" TextChanged="TargetsBox_Changed" />
-                    <TextBlock x:Name="MethodDescription" Style="{StaticResource Caption}" Margin="2,10,0,0"
-                               Text="Hosts listed here are scanned with the port set above." TextWrapping="Wrap" />
-                  </StackPanel>
-                </Border>
-
-                <!-- rules queue -->
-                <Border Style="{StaticResource Card}" Padding="16" Margin="0,0,0,14">
-                  <StackPanel>
-                    <TextBlock x:Name="QueueTitle" Text="Per-target queue" Style="{StaticResource CardTitle}" />
-                    <TextBlock x:Name="QueueHint" Style="{StaticResource Caption}" Margin="0,4,0,14"
-                               Text="Give one host a different port set or method without leaving the queue." />
-
-                    <TextBlock x:Name="RuleTargetLabel" Text="TARGET" Style="{StaticResource FieldLabel}" />
-                    <TextBox x:Name="RuleTargetBox" FlowDirection="LeftToRight" />
-                    <Grid Margin="0,10,0,0">
-                      <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="1.5*" />
-                        <ColumnDefinition Width="10" />
-                        <ColumnDefinition Width="*" />
-                      </Grid.ColumnDefinitions>
-                      <StackPanel Grid.Column="0">
-                        <TextBlock x:Name="RulePortsLabel" Text="PORT OVERRIDE" Style="{StaticResource FieldLabel}" />
-                        <TextBox x:Name="RulePortsBox" FlowDirection="LeftToRight" />
-                      </StackPanel>
-                      <StackPanel Grid.Column="2">
-                        <TextBlock x:Name="RuleLabelLabel" Text="LABEL" Style="{StaticResource FieldLabel}" />
-                        <TextBox x:Name="RuleLabelBox" />
-                      </StackPanel>
-                    </Grid>
-
-                    <Button x:Name="RuleAddButton" Content="Add rule to queue" Click="RuleAdd_Click"
-                            Style="{StaticResource PrimaryButton}" Margin="0,12,0,12" MinWidth="0" HorizontalAlignment="Stretch" />
-
-                    <DataGrid x:Name="RulesGrid" Height="132" ItemsSource="{Binding Rules}"
-                              SelectionChanged="RulesGrid_SelectionChanged">
-                      <DataGrid.Columns>
-                        <DataGridTextColumn x:Name="RuleTargetColumn" Header="TARGET" Binding="{Binding Target}" Width="*"
-                                            ElementStyle="{StaticResource TextCell}" />
-                        <DataGridTextColumn x:Name="RulePortsColumn" Header="PORTS" Binding="{Binding PortsSummary}" Width="108"
-                                            ElementStyle="{StaticResource NumberCell}" />
-                        <DataGridTextColumn x:Name="RuleLabelColumn" Header="LABEL" Binding="{Binding Label}" Width="84"
-                                            ElementStyle="{StaticResource TextCell}" />
-                        <DataGridTextColumn x:Name="RuleCountColumn" Header="CHECKS" Binding="{Binding WorkItems}" Width="70"
-                                            ElementStyle="{StaticResource NumberCell}" />
-                      </DataGrid.Columns>
-                    </DataGrid>
-
-                    <DockPanel Margin="0,12,0,0">
-                      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                        <Button x:Name="RuleRemoveButton" Content="Remove" Click="RuleRemove_Click"
-                                Style="{StaticResource GhostButton}" MinWidth="0" Padding="12,0" />
-                        <Border Width="8" />
-                        <Button x:Name="RuleClearButton" Content="Clear" Click="RuleClear_Click"
-                                Style="{StaticResource DangerButton}" MinWidth="0" Padding="12,0" />
-                      </StackPanel>
-                      <TextBlock x:Name="QueueSummary" Style="{StaticResource Caption}" VerticalAlignment="Center"
-                                 Text="0 rules — 0 checks" />
-                    </DockPanel>
-                  </StackPanel>
-                </Border>
-
-                <!-- options -->
-                <Border Style="{StaticResource Card}" Padding="16" Margin="0,0,0,14">
-                  <StackPanel>
-                    <TextBlock x:Name="OptionsTitle" Text="Scan options" Style="{StaticResource CardTitle}" />
-                    <TextBlock x:Name="OptionsHint" Style="{StaticResource Caption}" Margin="0,4,0,14"
-                               Text="Stage one opens the port, stage two checks it as a real proxy." />
-
-                    <TextBlock x:Name="ModeLabel" Text="MODE" Style="{StaticResource FieldLabel}" />
+                    <TextBlock x:Name="ModeLabel" Text="MODE" Style="{StaticResource FieldLabel}" Margin="2,12,2,6" />
                     <ComboBox x:Name="ModeBox" SelectionChanged="Mode_Changed" />
-                    <TextBlock x:Name="ModeHint" Style="{StaticResource Caption}" Margin="2,6,0,0" TextWrapping="Wrap" />
-
-                    <TextBlock x:Name="ProtocolLabel" Text="STAGE TWO PROTOCOLS" Style="{StaticResource FieldLabel}" Margin="2,16,2,7" />
-                    <StackPanel Orientation="Horizontal">
-                      <CheckBox x:Name="HttpCheck" Content="HTTP" Style="{StaticResource OptionCheck}" IsChecked="True" />
-                      <CheckBox x:Name="Socks5Check" Content="SOCKS5" Style="{StaticResource OptionCheck}" IsChecked="True" />
-                      <CheckBox x:Name="Socks4Check" Content="SOCKS4" Style="{StaticResource OptionCheck}" IsChecked="True" />
-                    </StackPanel>
-
-                    <Grid Margin="0,12,0,0">
-                      <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="10" />
-                        <ColumnDefinition Width="*" />
-                      </Grid.ColumnDefinitions>
-                      <StackPanel Grid.Column="0">
-                        <TextBlock x:Name="PortTimeoutLabel" Text="PORT TIMEOUT" Style="{StaticResource FieldLabel}" />
-                        <ComboBox x:Name="PortTimeoutBox" />
-                      </StackPanel>
-                      <StackPanel Grid.Column="2">
-                        <TextBlock x:Name="ProxyTimeoutLabel" Text="PROXY TIMEOUT" Style="{StaticResource FieldLabel}" />
-                        <ComboBox x:Name="ProxyTimeoutBox" />
-                      </StackPanel>
-                    </Grid>
-
-                    <Grid Margin="0,12,0,0">
-                      <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="10" />
-                        <ColumnDefinition Width="*" />
-                      </Grid.ColumnDefinitions>
-                      <StackPanel Grid.Column="0">
-                        <TextBlock x:Name="PortConcurrencyLabel" Text="PORT CONCURRENCY" Style="{StaticResource FieldLabel}" />
-                        <ComboBox x:Name="PortConcurrencyBox" />
-                      </StackPanel>
-                      <StackPanel Grid.Column="2">
-                        <TextBlock x:Name="ProxyConcurrencyLabel" Text="PROXY CONCURRENCY" Style="{StaticResource FieldLabel}" />
-                        <ComboBox x:Name="ProxyConcurrencyBox" />
-                      </StackPanel>
-                    </Grid>
-
-                    <StackPanel Margin="0,14,0,0">
-                      <CheckBox x:Name="SkipSshCheck" Content="Skip SSH banner ports" Style="{StaticResource OptionCheck}" IsChecked="True" />
-                      <CheckBox x:Name="BannerCheck" Content="Read service banners" Style="{StaticResource OptionCheck}" IsChecked="True" />
-                      <CheckBox x:Name="WriteFilesCheck" Content="Write result files to the output folder" Style="{StaticResource OptionCheck}" IsChecked="True" />
-                    </StackPanel>
-
-                    <Grid Margin="0,8,0,0">
-                      <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="10" />
-                        <ColumnDefinition Width="*" />
-                      </Grid.ColumnDefinitions>
-                      <StackPanel Grid.Column="0">
-                        <TextBlock x:Name="IntervalLabel" Text="ROUND INTERVAL" Style="{StaticResource FieldLabel}" />
-                        <ComboBox x:Name="IntervalBox" />
-                      </StackPanel>
-                      <StackPanel Grid.Column="2">
-                        <TextBlock x:Name="RoundsLabel" Text="MAX ROUNDS" Style="{StaticResource FieldLabel}" />
-                        <ComboBox x:Name="RoundsBox" />
-                      </StackPanel>
-                    </Grid>
+                    <TextBlock x:Name="ModeHint" Style="{StaticResource Caption}" Margin="2,6,0,0"
+                               TextWrapping="Wrap" />
                   </StackPanel>
-                </Border>
-
-                <Border Style="{StaticResource SoftPanel}" Margin="0,0,0,10">
-                  <TextBlock x:Name="SafetyNote" Style="{StaticResource Caption}" TextWrapping="Wrap"
-                             Text="Only scan systems you own or are explicitly authorized to assess." />
-                </Border>
-              </StackPanel>
-            </ScrollViewer>
-
-            <GridSplitter Grid.Column="1" Width="6" HorizontalAlignment="Center"
-                          VerticalAlignment="Stretch" Background="{DynamicResource StrokeBrush}"
-                          ShowsPreview="True" ResizeBehavior="PreviousAndNext" />
-
-            <!-- results -->
-            <Border Grid.Column="2" Style="{StaticResource Card}" Padding="0" Margin="0,0,0,2">
-              <DockPanel>
-                <Grid DockPanel.Dock="Top" Margin="18,16,18,10">
-                  <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                  </Grid.ColumnDefinitions>
-                  <StackPanel>
-                    <TextBlock x:Name="ResultsTitle" Text="Scan Results" Style="{StaticResource CardTitle}" />
-                    <TextBlock x:Name="ResultsHint" Text="Live results appear here as checks complete."
-                               Style="{StaticResource Caption}" Margin="0,4,0,0" />
-                  </StackPanel>
-                  <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                    <TextBlock x:Name="ProxyCount" Style="{StaticResource Caption}" Margin="0,0,12,0" Text="0" />
-                    <Button x:Name="ViewEndpointsButton" Content="Endpoints" Click="ViewEndpoints_Click"
-                            Style="{StaticResource TabButtonActive}" />
-                    <Border Width="4" />
-                    <Button x:Name="ViewProxiesButton" Content="Verified proxies" Click="ViewProxies_Click"
-                            Style="{StaticResource TabButton}" />
-                  </StackPanel>
-                </Grid>
-
-                <!-- run controls + exports -->
-                <Grid DockPanel.Dock="Top" Margin="18,0,18,12">
-                  <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                  </Grid.ColumnDefinitions>
-                  <StackPanel Grid.Column="0" Orientation="Horizontal">
-                    <Button x:Name="StartButton" Content="▶  Start Scan" Click="Start_Click"
-                            Style="{StaticResource PrimaryButton}" />
-                    <Border Width="8" />
-                    <Button x:Name="StopButton" Content="■  Stop" Click="Stop_Click"
-                            Style="{StaticResource GhostButton}" IsEnabled="False" />
-                  </StackPanel>
-                  <WrapPanel Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center">
-                    <Button x:Name="ExportCsvButton" Content="CSV" Click="ExportCsv_Click"
-                            Style="{StaticResource GhostButton}" MinWidth="0" Padding="12,0" />
-                    <Border Width="6" />
-                    <Button x:Name="ExportProxiesButton" Content="Proxies" Click="ExportProxies_Click"
-                            Style="{StaticResource GhostButton}" MinWidth="0" Padding="12,0" />
-                    <Border Width="6" />
-                    <Button x:Name="CopyProxiesButton" Content="Copy" Click="CopyProxies_Click"
-                            Style="{StaticResource GhostButton}" MinWidth="0" Padding="12,0" />
-                    <Border Width="6" />
-                    <Button x:Name="CopyRawButton" Content="Copy raw" Click="CopyProxiesRaw_Click"
-                            Style="{StaticResource GhostButton}" MinWidth="0" Padding="12,0" />
-                    <Border Width="6" />
-                    <Button x:Name="OpenOutputButton" Content="⌗" Click="OpenOutput_Click"
-                            Style="{StaticResource IconCircleButton}" />
-                    <Border Width="6" />
-                    <Button x:Name="LogToggleButton" Content="Log" Click="LogToggle_Click"
-                            Style="{StaticResource GhostButton}" MinWidth="0" Padding="12,0" />
-                  </WrapPanel>
-                </Grid>
-
-                <StackPanel DockPanel.Dock="Top" Margin="18,0,18,10">
-                  <ProgressBar x:Name="ScanProgress" Maximum="1" Value="0" />
-                  <DockPanel Margin="0,7,0,0">
-                    <TextBlock x:Name="ResultsCount" DockPanel.Dock="Right" Text="0 results"
-                               Style="{StaticResource Caption}" />
-                    <TextBlock x:Name="ProgressLabel" Text="Idle" Style="{StaticResource Caption}" />
-                  </DockPanel>
-                </StackPanel>
-
-                <Border DockPanel.Dock="Bottom" x:Name="LogPanel" Height="150" Margin="18,0,18,14"
-                        Visibility="Collapsed">
-                  <TextBox x:Name="LogBox" Style="{StaticResource ConsoleBox}" FlowDirection="LeftToRight" />
-                </Border>
-
-                <Grid>
-                  <DataGrid x:Name="ResultsGrid" ItemsSource="{Binding Results}" Margin="1,0,1,4">
-                    <DataGrid.Columns>
-                      <DataGridTextColumn x:Name="HostColumn" Header="HOST" Binding="{Binding Host}" Width="2*"
-                                          ElementStyle="{StaticResource TextCell}" />
-                      <DataGridTextColumn x:Name="PortColumn" Header="PORT" Binding="{Binding Port}" Width="76"
-                                          ElementStyle="{StaticResource NumberCell}" />
-                      <DataGridTemplateColumn x:Name="StatusColumn" Header="STATUS" Width="96" SortMemberPath="Status">
-                        <DataGridTemplateColumn.CellTemplate>
-                          <DataTemplate>
-                            <Border x:Name="StatusBadge" CornerRadius="3" Padding="8,3"
-                                    Background="{DynamicResource Panel2Brush}">
-                              <TextBlock x:Name="StatusBadgeText"
-                                         Text="{Binding Status, Converter={StaticResource StatusText}}"
-                                         FontSize="11" FontWeight="SemiBold" HorizontalAlignment="Center"
-                                         Foreground="{DynamicResource MutedBrush}" />
-                            </Border>
-                            <DataTemplate.Triggers>
-                              <DataTrigger Binding="{Binding Status}" Value="Open">
-                                <Setter TargetName="StatusBadge" Property="Background" Value="{DynamicResource MintSoftBrush}" />
-                                <Setter TargetName="StatusBadgeText" Property="Foreground" Value="{DynamicResource MintTextBrush}" />
-                              </DataTrigger>
-                              <DataTrigger Binding="{Binding Status}" Value="Timeout">
-                                <Setter TargetName="StatusBadge" Property="Background" Value="{DynamicResource WarnSoftBrush}" />
-                                <Setter TargetName="StatusBadgeText" Property="Foreground" Value="{DynamicResource WarnTextBrush}" />
-                              </DataTrigger>
-                              <DataTrigger Binding="{Binding Status}" Value="Error">
-                                <Setter TargetName="StatusBadge" Property="Background" Value="{DynamicResource DangerSoftBrush}" />
-                                <Setter TargetName="StatusBadgeText" Property="Foreground" Value="{DynamicResource DangerTextBrush}" />
-                              </DataTrigger>
-                            </DataTemplate.Triggers>
-                          </DataTemplate>
-                        </DataGridTemplateColumn.CellTemplate>
-                      </DataGridTemplateColumn>
-                      <DataGridTextColumn x:Name="LatencyColumn" Header="LATENCY" Width="88"
-                                          Binding="{Binding LatencyMs, StringFormat={}{0:0.0} ms}"
-                                          ElementStyle="{StaticResource NumberCell}" />
-                      <DataGridTextColumn x:Name="ServiceColumn" Header="SERVICE" Width="*"
-                                          Binding="{Binding Service, Converter={StaticResource ServiceText}}" />
-                      <DataGridTextColumn x:Name="ExitColumn" Header="EXIT / LABEL" Width="*"
-                                          Binding="{Binding ExitOrLabel}" ElementStyle="{StaticResource TextCell}" />
-                      <DataGridTextColumn x:Name="CheckedAtColumn" Header="CHECKED AT" Width="92"
-                                          Binding="{Binding CheckedAt, StringFormat='HH:mm:ss'}"
-                                          ElementStyle="{StaticResource NumberCell}" />
-                    </DataGrid.Columns>
-                  </DataGrid>
-
-                  <DataGrid x:Name="ProxyGrid" ItemsSource="{Binding Proxies}" Margin="1,0,1,4" Visibility="Collapsed">
-                    <DataGrid.Columns>
-                      <DataGridTextColumn x:Name="ProxyEndpointColumn" Header="PROXY" Binding="{Binding Endpoint}" Width="1.4*"
-                                          ElementStyle="{StaticResource TextCell}" />
-                      <DataGridTextColumn x:Name="ProxyTypeColumn" Header="TYPE" Binding="{Binding ProxyType}" Width="92"
-                                          ElementStyle="{StaticResource NumberCell}" />
-                      <DataGridTextColumn x:Name="ProxyExitColumn" Header="EXIT IP" Binding="{Binding Exit}" Width="*"
-                                          ElementStyle="{StaticResource TextCell}" />
-                      <DataGridTextColumn x:Name="ProxyAvgColumn" Header="AVG" Binding="{Binding AvgMs, StringFormat={}{0:0.0} ms}"
-                                          Width="88" ElementStyle="{StaticResource NumberCell}" />
-                      <DataGridTextColumn x:Name="ProxyStabilityColumn" Header="STABILITY" Binding="{Binding StabilityText}"
-                                          Width="96" ElementStyle="{StaticResource NumberCell}" />
-                      <DataGridTextColumn x:Name="ProxyChecksColumn" Header="CHECKS" Binding="{Binding Checks}" Width="84"
-                                          ElementStyle="{StaticResource NumberCell}" />
-                      <DataGridTextColumn x:Name="ProxyMethodColumn" Header="METHOD" Binding="{Binding MethodOrDash}" Width="*"
-                                          ElementStyle="{StaticResource TextCell}" />
-                    </DataGrid.Columns>
-                  </DataGrid>
-
-                  <Border x:Name="EmptyState" Background="Transparent" IsHitTestVisible="False">
-                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-                      <Border Width="46" Height="46" CornerRadius="4" Background="{DynamicResource Panel2Brush}"
-                              HorizontalAlignment="Center">
-                        <TextBlock Text="◇" FontSize="19" Foreground="{DynamicResource MutedDimBrush}"
-                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
-                      </Border>
-                      <TextBlock x:Name="EmptyTitle" Text="No results yet" FontWeight="SemiBold"
-                                 HorizontalAlignment="Center" Margin="0,12,0,4" />
-                      <TextBlock x:Name="EmptyHint" Style="{StaticResource Caption}" MaxWidth="430"
-                                 TextAlignment="Center" TextWrapping="Wrap" HorizontalAlignment="Center"
-                                 Text="Enter one or more authorized hosts and start a scan." />
-                    </StackPanel>
-                  </Border>
                 </Grid>
               </DockPanel>
             </Border>
+
+            <!-- scan options: tuning, with the actions pinned below -->
+            <Border Grid.Column="2" x:Name="OptionsHost" Style="{StaticResource Card}" Padding="16">
+              <DockPanel>
+                <StackPanel DockPanel.Dock="Top">
+                  <TextBlock x:Name="OptionsTitle" Text="Scan options" Style="{StaticResource CardTitle}" />
+                  <TextBlock x:Name="OptionsHint" Style="{StaticResource Caption}" Margin="0,3,0,0"
+                             TextWrapping="Wrap"
+                             Text="Stage one opens the port, stage two checks it as a real proxy." />
+                  <TextBlock x:Name="ProtocolLabel" Text="STAGE TWO PROTOCOLS" Style="{StaticResource FieldLabel}"
+                             Margin="2,12,2,6" />
+                  <StackPanel Orientation="Horizontal">
+                    <CheckBox x:Name="HttpCheck" Content="HTTP" Style="{StaticResource OptionCheck}" IsChecked="True" />
+                    <CheckBox x:Name="Socks5Check" Content="SOCKS5" Style="{StaticResource OptionCheck}" IsChecked="True" />
+                    <CheckBox x:Name="Socks4Check" Content="SOCKS4" Style="{StaticResource OptionCheck}" IsChecked="True" />
+                  </StackPanel>
+                </StackPanel>
+
+                <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+                  <TextBlock x:Name="SafetyNote" Style="{StaticResource Caption}" FontSize="11" TextWrapping="Wrap"
+                             Margin="2,0,2,10"
+                             Text="Only scan systems you own or are explicitly authorized to assess." />
+                  <Grid>
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="2*" /><ColumnDefinition Width="8" /><ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Button Grid.Column="0" x:Name="StartButton" Content="Start Scan" Click="Start_Click"
+                            Style="{StaticResource PrimaryButton}" MinWidth="0" />
+                    <Button Grid.Column="2" x:Name="StopButton" Content="Stop" Click="Stop_Click"
+                            Style="{StaticResource GhostButton}" IsEnabled="False" MinWidth="0" />
+                  </Grid>
+                </StackPanel>
+
+                <StackPanel Margin="0,12,0,0" VerticalAlignment="Top">
+                  <Grid>
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="*" /><ColumnDefinition Width="12" />
+                      <ColumnDefinition Width="*" /><ColumnDefinition Width="12" />
+                      <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                      <RowDefinition Height="Auto" /><RowDefinition Height="12" /><RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <StackPanel Grid.Row="0" Grid.Column="0">
+                      <TextBlock x:Name="PortTimeoutLabel" Text="PORT TIMEOUT" Style="{StaticResource FieldLabel}" />
+                      <ComboBox x:Name="PortTimeoutBox" />
+                    </StackPanel>
+                    <StackPanel Grid.Row="0" Grid.Column="2">
+                      <TextBlock x:Name="ProxyTimeoutLabel" Text="PROXY TIMEOUT" Style="{StaticResource FieldLabel}" />
+                      <ComboBox x:Name="ProxyTimeoutBox" />
+                    </StackPanel>
+                    <StackPanel Grid.Row="0" Grid.Column="4">
+                      <TextBlock x:Name="RoundsLabel" Text="MAX ROUNDS" Style="{StaticResource FieldLabel}" />
+                      <ComboBox x:Name="RoundsBox" />
+                    </StackPanel>
+                    <StackPanel Grid.Row="2" Grid.Column="0">
+                      <TextBlock x:Name="PortConcurrencyLabel" Text="PORT CONCURRENCY" Style="{StaticResource FieldLabel}" />
+                      <ComboBox x:Name="PortConcurrencyBox" />
+                    </StackPanel>
+                    <StackPanel Grid.Row="2" Grid.Column="2">
+                      <TextBlock x:Name="ProxyConcurrencyLabel" Text="PROXY CONCURRENCY" Style="{StaticResource FieldLabel}" />
+                      <ComboBox x:Name="ProxyConcurrencyBox" />
+                    </StackPanel>
+                    <StackPanel Grid.Row="2" Grid.Column="4">
+                      <TextBlock x:Name="IntervalLabel" Text="ROUND INTERVAL" Style="{StaticResource FieldLabel}" />
+                      <ComboBox x:Name="IntervalBox" />
+                    </StackPanel>
+                  </Grid>
+
+                  <WrapPanel Margin="0,12,0,0">
+                    <CheckBox x:Name="SkipSshCheck" Content="Skip SSH banner ports" Style="{StaticResource OptionCheck}" IsChecked="True" />
+                    <CheckBox x:Name="BannerCheck" Content="Read service banners" Style="{StaticResource OptionCheck}" IsChecked="True" />
+                    <CheckBox x:Name="WriteFilesCheck" Content="Write result files" Style="{StaticResource OptionCheck}" IsChecked="True" />
+                  </WrapPanel>
+                </StackPanel>
+              </DockPanel>
+            </Border>
           </Grid>
+
+          <!-- ============ band 3 · results across the full width ============ -->
+          <Border Grid.Row="2" x:Name="ResultsHost" Style="{StaticResource Card}" Padding="0" Margin="0,0,0,2">
+            <DockPanel>
+              <Grid DockPanel.Dock="Top" Margin="18,16,18,10">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel>
+                  <TextBlock x:Name="ResultsTitle" Text="Scan Results" Style="{StaticResource CardTitle}" />
+                  <TextBlock x:Name="ResultsHint" Text="Live results appear here as checks complete."
+                             Style="{StaticResource Caption}" Margin="0,4,0,0" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                  <TextBlock x:Name="ProxyCount" Style="{StaticResource Caption}" Margin="0,0,12,0" Text="0" />
+                  <Button x:Name="ViewEndpointsButton" Content="Endpoints" Click="ViewEndpoints_Click"
+                          Style="{StaticResource TabButtonActive}" />
+                  <Border Width="4" />
+                  <Button x:Name="ViewProxiesButton" Content="Verified proxies" Click="ViewProxies_Click"
+                          Style="{StaticResource TabButton}" />
+                </StackPanel>
+              </Grid>
+
+              <!-- run controls + exports -->
+              <Grid DockPanel.Dock="Top" Margin="18,0,18,12">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <WrapPanel Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center">
+                  <Button x:Name="ExportCsvButton" Content="CSV" Click="ExportCsv_Click"
+                          Style="{StaticResource GhostButton}" MinWidth="0" Padding="12,0" />
+                  <Border Width="6" />
+                  <Button x:Name="ExportProxiesButton" Content="Proxies" Click="ExportProxies_Click"
+                          Style="{StaticResource GhostButton}" MinWidth="0" Padding="12,0" />
+                  <Border Width="6" />
+                  <Button x:Name="CopyProxiesButton" Content="Copy" Click="CopyProxies_Click"
+                          Style="{StaticResource GhostButton}" MinWidth="0" Padding="12,0" />
+                  <Border Width="6" />
+                  <Button x:Name="CopyRawButton" Content="Copy raw" Click="CopyProxiesRaw_Click"
+                          Style="{StaticResource GhostButton}" MinWidth="0" Padding="12,0" />
+                  <Border Width="6" />
+                  <Button x:Name="OpenOutputButton" Content="⌗" Click="OpenOutput_Click"
+                          Style="{StaticResource IconCircleButton}" />
+                  <Border Width="6" />
+                  <Button x:Name="QueueToggleButton" Content="Queue" Click="QueueToggle_Click"
+                          Style="{StaticResource TabButton}" MinWidth="0" Padding="12,0" />
+                  <Border Width="6" />
+                  <Button x:Name="LogToggleButton" Content="Log" Click="LogToggle_Click"
+                          Style="{StaticResource GhostButton}" MinWidth="0" Padding="12,0" />
+                </WrapPanel>
+              </Grid>
+
+              <StackPanel DockPanel.Dock="Top" Margin="18,0,18,10">
+                <ProgressBar x:Name="ScanProgress" Maximum="1" Value="0" />
+                <DockPanel Margin="0,7,0,0">
+                  <TextBlock x:Name="ResultsCount" DockPanel.Dock="Right" Text="0 results"
+                             Style="{StaticResource Caption}" />
+                  <TextBlock x:Name="ProgressLabel" Text="Idle" Style="{StaticResource Caption}" />
+                </DockPanel>
+              </StackPanel>
+
+              <!-- Per-target queue: a power feature, so it lives behind a toggle in the results toolbar
+                   instead of eating a third of the first screen. -->
+              <Border DockPanel.Dock="Top" x:Name="QueuePanel" Visibility="Collapsed"
+                      Margin="18,0,18,12" Padding="14,12" CornerRadius="4"
+                      Background="{DynamicResource Panel2Brush}" BorderBrush="{DynamicResource StrokeBrush}"
+                      BorderThickness="1">
+                <DockPanel>
+                  <DockPanel DockPanel.Dock="Top">
+                    <TextBlock x:Name="QueueSummary" DockPanel.Dock="Right" Style="{StaticResource Caption}"
+                               VerticalAlignment="Center" Text="0 rules — 0 checks" />
+                    <StackPanel>
+                      <TextBlock x:Name="QueueTitle" Text="Per-target queue" Style="{StaticResource CardTitle}" />
+                      <TextBlock x:Name="QueueHint" Style="{StaticResource Caption}" Margin="0,3,0,0"
+                                 Text="Give one host a different port set or method without leaving the queue." />
+                    </StackPanel>
+                  </DockPanel>
+                  <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right"
+                              Margin="0,10,0,0">
+                    <Button x:Name="RuleRemoveButton" Content="Remove" Click="RuleRemove_Click"
+                            Style="{StaticResource GhostButton}" MinWidth="0" Padding="12,0" />
+                    <Border Width="8" />
+                    <Button x:Name="RuleClearButton" Content="Clear" Click="RuleClear_Click"
+                            Style="{StaticResource DangerButton}" MinWidth="0" Padding="12,0" />
+                  </StackPanel>
+                  <Grid DockPanel.Dock="Top" Margin="0,12,0,10">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="1.4*" /><ColumnDefinition Width="10" />
+                      <ColumnDefinition Width="*" /><ColumnDefinition Width="10" />
+                      <ColumnDefinition Width="0.9*" /><ColumnDefinition Width="12" />
+                      <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0">
+                      <TextBlock x:Name="RuleTargetLabel" Text="TARGET" Style="{StaticResource FieldLabel}" />
+                      <TextBox x:Name="RuleTargetBox" FlowDirection="LeftToRight" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2">
+                      <TextBlock x:Name="RulePortsLabel" Text="PORT OVERRIDE" Style="{StaticResource FieldLabel}" />
+                      <TextBox x:Name="RulePortsBox" FlowDirection="LeftToRight" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="4">
+                      <TextBlock x:Name="RuleLabelLabel" Text="LABEL" Style="{StaticResource FieldLabel}" />
+                      <TextBox x:Name="RuleLabelBox" />
+                    </StackPanel>
+                    <Button Grid.Column="6" x:Name="RuleAddButton" Content="Add rule" Click="RuleAdd_Click"
+                            Style="{StaticResource PrimaryButton}" MinWidth="0" Padding="14,0"
+                            VerticalAlignment="Bottom" />
+                  </Grid>
+                                  <DataGrid x:Name="RulesGrid" Height="88" ItemsSource="{Binding Rules}"
+                          SelectionChanged="RulesGrid_SelectionChanged">
+                  <DataGrid.Columns>
+                    <DataGridTextColumn x:Name="RuleTargetColumn" Header="TARGET" Binding="{Binding Target}" Width="*"
+                                        ElementStyle="{StaticResource TextCell}" />
+                    <DataGridTextColumn x:Name="RulePortsColumn" Header="PORTS" Binding="{Binding PortsSummary}" Width="108"
+                                        ElementStyle="{StaticResource NumberCell}" />
+                    <DataGridTextColumn x:Name="RuleLabelColumn" Header="LABEL" Binding="{Binding Label}" Width="84"
+                                        ElementStyle="{StaticResource TextCell}" />
+                    <DataGridTextColumn x:Name="RuleCountColumn" Header="CHECKS" Binding="{Binding WorkItems}" Width="70"
+                                        ElementStyle="{StaticResource NumberCell}" />
+                  </DataGrid.Columns>
+                </DataGrid>
+                </DockPanel>
+              </Border>
+
+
+              <Border DockPanel.Dock="Bottom" x:Name="LogPanel" Height="150" Margin="18,0,18,14"
+                      Visibility="Collapsed">
+                <TextBox x:Name="LogBox" Style="{StaticResource ConsoleBox}" FlowDirection="LeftToRight" />
+              </Border>
+
+              <Grid>
+                <DataGrid x:Name="ResultsGrid" ItemsSource="{Binding Results}" Margin="1,0,1,4">
+                  <DataGrid.Columns>
+                    <DataGridTextColumn x:Name="HostColumn" Header="HOST" Binding="{Binding Host}" Width="2*"
+                                        ElementStyle="{StaticResource TextCell}" />
+                    <DataGridTextColumn x:Name="PortColumn" Header="PORT" Binding="{Binding Port}" Width="76"
+                                        ElementStyle="{StaticResource NumberCell}" />
+                    <DataGridTemplateColumn x:Name="StatusColumn" Header="STATUS" Width="96" SortMemberPath="Status">
+                      <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                          <Border x:Name="StatusBadge" CornerRadius="3" Padding="8,3"
+                                  Background="{DynamicResource Panel2Brush}">
+                            <TextBlock x:Name="StatusBadgeText"
+                                       Text="{Binding Status, Converter={StaticResource StatusText}}"
+                                       FontSize="11" FontWeight="SemiBold" HorizontalAlignment="Center"
+                                       Foreground="{DynamicResource MutedBrush}" />
+                          </Border>
+                          <DataTemplate.Triggers>
+                            <DataTrigger Binding="{Binding Status}" Value="Open">
+                              <Setter TargetName="StatusBadge" Property="Background" Value="{DynamicResource MintSoftBrush}" />
+                              <Setter TargetName="StatusBadgeText" Property="Foreground" Value="{DynamicResource MintTextBrush}" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Status}" Value="Timeout">
+                              <Setter TargetName="StatusBadge" Property="Background" Value="{DynamicResource WarnSoftBrush}" />
+                              <Setter TargetName="StatusBadgeText" Property="Foreground" Value="{DynamicResource WarnTextBrush}" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Status}" Value="Error">
+                              <Setter TargetName="StatusBadge" Property="Background" Value="{DynamicResource DangerSoftBrush}" />
+                              <Setter TargetName="StatusBadgeText" Property="Foreground" Value="{DynamicResource DangerTextBrush}" />
+                            </DataTrigger>
+                          </DataTemplate.Triggers>
+                        </DataTemplate>
+                      </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTextColumn x:Name="LatencyColumn" Header="LATENCY" Width="88"
+                                        Binding="{Binding LatencyMs, StringFormat={}{0:0.0} ms}"
+                                        ElementStyle="{StaticResource NumberCell}" />
+                    <DataGridTextColumn x:Name="ServiceColumn" Header="SERVICE" Width="*"
+                                        Binding="{Binding Service, Converter={StaticResource ServiceText}}" />
+                    <DataGridTextColumn x:Name="ExitColumn" Header="EXIT / LABEL" Width="*"
+                                        Binding="{Binding ExitOrLabel}" ElementStyle="{StaticResource TextCell}" />
+                    <DataGridTextColumn x:Name="CheckedAtColumn" Header="CHECKED AT" Width="92"
+                                        Binding="{Binding CheckedAt, StringFormat='HH:mm:ss'}"
+                                        ElementStyle="{StaticResource NumberCell}" />
+                  </DataGrid.Columns>
+                </DataGrid>
+
+                <DataGrid x:Name="ProxyGrid" ItemsSource="{Binding Proxies}" Margin="1,0,1,4" Visibility="Collapsed">
+                  <DataGrid.Columns>
+                    <DataGridTextColumn x:Name="ProxyEndpointColumn" Header="PROXY" Binding="{Binding Endpoint}" Width="1.4*"
+                                        ElementStyle="{StaticResource TextCell}" />
+                    <DataGridTextColumn x:Name="ProxyTypeColumn" Header="TYPE" Binding="{Binding ProxyType}" Width="92"
+                                        ElementStyle="{StaticResource NumberCell}" />
+                    <DataGridTextColumn x:Name="ProxyExitColumn" Header="EXIT IP" Binding="{Binding Exit}" Width="*"
+                                        ElementStyle="{StaticResource TextCell}" />
+                    <DataGridTextColumn x:Name="ProxyAvgColumn" Header="AVG" Binding="{Binding AvgMs, StringFormat={}{0:0.0} ms}"
+                                        Width="88" ElementStyle="{StaticResource NumberCell}" />
+                    <DataGridTextColumn x:Name="ProxyStabilityColumn" Header="STABILITY" Binding="{Binding StabilityText}"
+                                        Width="96" ElementStyle="{StaticResource NumberCell}" />
+                    <DataGridTextColumn x:Name="ProxyChecksColumn" Header="CHECKS" Binding="{Binding Checks}" Width="84"
+                                        ElementStyle="{StaticResource NumberCell}" />
+                    <DataGridTextColumn x:Name="ProxyMethodColumn" Header="METHOD" Binding="{Binding MethodOrDash}" Width="*"
+                                        ElementStyle="{StaticResource TextCell}" />
+                  </DataGrid.Columns>
+                </DataGrid>
+
+                <Border x:Name="EmptyState" Background="Transparent" IsHitTestVisible="False">
+                  <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <Border Width="46" Height="46" CornerRadius="4" Background="{DynamicResource Panel2Brush}"
+                            HorizontalAlignment="Center">
+                      <TextBlock Text="◇" FontSize="19" Foreground="{DynamicResource MutedDimBrush}"
+                                 HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <TextBlock x:Name="EmptyTitle" Text="No results yet" FontWeight="SemiBold"
+                               HorizontalAlignment="Center" Margin="0,12,0,4" />
+                    <TextBlock x:Name="EmptyHint" Style="{StaticResource Caption}" MaxWidth="430"
+                               TextAlignment="Center" TextWrapping="Wrap" HorizontalAlignment="Center"
+                               Text="Enter one or more authorized hosts and start a scan." />
+                  </StackPanel>
+                </Border>
+              </Grid>
+            </DockPanel>
+          </Border>
         </Grid>
 
         <!-- ==================== Live monitor ==================== -->

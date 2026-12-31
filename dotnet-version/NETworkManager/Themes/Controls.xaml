@@ -525,6 +525,16 @@
     <Setter Property="EnableRowVirtualization" Value="True" />
   </Style>
 
+  <!-- ============================ Metric strip ============================ -->
+  <!-- One band instead of six boxes: cells are separated by hairlines only, so the KPI row costs
+       ~74px of height instead of ~250px and the results table gets the space back. -->
+  <Style x:Key="MetricStrip" TargetType="Border">
+    <Setter Property="Background" Value="{DynamicResource PanelBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource StrokeBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="4" />
+  </Style>
+
   <!-- ============================ Console chrome ============================ -->
   <!-- Header status pill: the engine state has to be readable at a glance from any page, so it
        lives next to the page title in a mono, hairline-outlined chip. -->

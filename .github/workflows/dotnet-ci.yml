@@ -1,0 +1,140 @@
+name: .NET Windows CI
+on:
+  push:
+    # Any branch, as long as it touches the .NET sources: the WPF UI is under active
+    # development on feature branches and must be verified before it reaches main.
+    branches: ["**"]
+    paths: ["dotnet-version/**", ".github/workflows/dotnet-ci.yml"]
+  pull_request:
+    paths: ["dotnet-version/**", ".github/workflows/dotnet-ci.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      # Current majors: v4 of these actions still declares the Node.js 20 runtime, which
+      # GitHub deprecated (every run logs a warning) and will stop being supported.
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - name: Restore
+        run: dotnet restore dotnet-version/NETworkManager/NETworkManager.csproj
+      - name: Build
+        run: dotnet build dotnet-version/NETworkManager/NETworkManager.csproj -c Release --no-restore
+      - name: Protocol and cancellation regression tests
+        run: dotnet run --project dotnet-version/NETworkManager.Tests/NETworkManager.Tests.csproj -c Release
+      - name: Publish lightweight framework-dependent Windows x64
+        run: dotnet publish dotnet-version/NETworkManager/NETworkManager.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -o artifacts/NETworkManager-dotnet-framework-dependent-win-x64
+      - name: Publish standalone self-contained Windows x64
+        run: dotnet publish dotnet-version/NETworkManager/NETworkManager.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o artifacts/NETworkManager-dotnet-self-contained-win-x64
+      - name: Add run instructions to both packages
+        # Both packages arrive as a zip and the lightweight one needs a Desktop Runtime. These
+        # notes are copied next to the exe so a silent failure can be diagnosed without guessing.
+        shell: pwsh
+        run: |
+          $fd = "artifacts/NETworkManager-dotnet-framework-dependent-win-x64"
+          $sc = "artifacts/NETworkManager-dotnet-self-contained-win-x64"
+          $common = @(
+            "NETworkManager for Windows x64",
+            "================================================",
+            "",
+            "IF NOTHING HAPPENS WHEN YOU RUN THE EXE, CHECK THESE THREE THINGS.",
+            "",
+            "1) Extract the whole zip first, then run NETworkManager.exe.",
+            "   Running the exe from inside the archive, or from a file Windows marked as blocked,",
+            "   is the most common reason for a silent failure.",
+            "   PowerShell:  Unblock-File .\NETworkManager.exe",
+            "",
+            "2) اول فایل را کامل از حالت فشرده خارج کنید (Extract All)، سپس exe را اجرا کنید.",
+            "   روی exe راست‌کلیک → Properties → Unblock. این برنامه به Administrator نمی‌خواهد.",
+            "",
+            "3) هر خطای شروع این‌جا نوشته می‌شود:",
+            "   %APPDATA%\NETworkManager\startup.log",
+            "   اگر این فایل اصلاً ساخته نشد، یعنی کد برنامه اجرا نشده و مشکل رانتایم دات‌نت است.",
+            "   اگر ساخته شد، خط آخر دلیل را می‌گوید و یک پنجرهٔ خطا هم نمایش داده می‌شود.",
+            ""
+          )
+          Set-Content -Path (Join-Path $fd "README.txt") -Encoding utf8 -Value ($common + @(
+            "THIS PACKAGE IS THE LIGHTWEIGHT ONE (framework-dependent):",
+            "  it needs the .NET 10 DESKTOP Runtime x64 - WPF is not part of the base runtime.",
+            "",
+            "  check:   dotnet --list-runtimes",
+            "           look for a line like:  Microsoft.WindowsDesktop.App 10.0.x",
+            "  install: winget install Microsoft.DotNet.DesktopRuntime.10",
+            "           or https://dotnet.microsoft.com/download/dotnet/10.0 -> Desktop Runtime x64",
+            "  without admin rights, install it for your user only:",
+            '           pwsh -Command "& { iwr https://dot.net/v1/dotnet-install.ps1 -OutFile dotnet-install.ps1; ./dotnet-install.ps1 -Channel 10 -Runtime windowsdesktop }"',
+            "           then run the exe again (it is found automatically in %USERPROFILE%\dotnet)",
+            "",
+            "  To see the real reason, run it from a terminal instead of double-clicking:",
+            '           .\NETworkManager.exe',
+            "  On an N or KN edition of Windows, WPF also needs the Media Feature Pack.",
+            "  If you would rather install nothing, use the self-contained package: it bundles the",
+            "  runtime and has no prerequisites.",
+            ""
+          ))
+          Set-Content -Path (Join-Path $sc "README.txt") -Encoding utf8 -Value ($common + @(
+            "THIS PACKAGE IS SELF-CONTAINED: no .NET installation is required.",
+            ""
+          ))
+          Get-ChildItem artifacts -Recurse -File | ForEach-Object {
+            "{0,12}  {1}" -f $_.Length, $_.FullName.Replace((Get-Location).Path + "\", "")
+          }
+      - name: Smoke test — the window must actually open
+        # Compiling proves nothing about startup: WPF raises TextChanged/SelectionChanged while it
+        # is still parsing the window, so a handler can touch a control that does not exist yet and
+        # the process simply exits. The app closes itself when the smoke variable is set, and it
+        # logs every stage, so this step proves the window reaches the constructed state.
+        shell: pwsh
+        run: |
+          $log = Join-Path $env:APPDATA "NETworkManager\startup.log"
+          if (Test-Path $log) { Remove-Item $log -Force }
+          $exe = "artifacts/NETworkManager-dotnet-self-contained-win-x64/NETworkManager.exe"
+          $env:NETWORKMANAGER_SMOKE_EXIT_MS = "6000"
+          # Seed the grids and rasterise the window, so the build also publishes what the first page
+          # actually looks like. RenderTargetBitmap needs no desktop session - the runner can be headless.
+          $env:NETWORKMANAGER_SMOKE_SEED = "6"
+          $env:NETWORKMANAGER_SMOKE_SHOT = Join-Path $env:GITHUB_WORKSPACE "artifacts/screenshots/scanner.png"
+          $p = Start-Process -FilePath (Resolve-Path $exe) -PassThru
+          if (-not $p.WaitForExit(150000)) { $p.Kill(); throw "the app did not close itself within 150 s" }
+          if (-not (Test-Path $log)) { throw "the app never wrote $log - it did not get as far as managed code" }
+          Get-Content $log
+          $all = Get-Content $log -Raw
+          if ($all -match 'UNHANDLED') { throw "unhandled exception during startup (see the log above)" }
+          if ($all -notmatch 'smoke: constructed') { throw "MainWindow never finished constructing (see the log above)" }
+          # Layout gate: the app measures the real scanner geometry (band, plan, options, table)
+          # and writes one "layout:" line. A build that compiles but squeezes the results table
+          # into a few rows - the defect the old three-card column had - fails here instead.
+          # The app logs one line before and one after seeding; every one of them has to be ok,
+          # otherwise a broken empty state could hide behind a healthy populated one.
+          $layoutLines = @($all -split "\r?\n" | Where-Object { $_ -match 'layout: ' })
+          if ($layoutLines.Count -eq 0) { throw "the smoke run never reported scanner layout geometry" }
+          foreach ($layout in $layoutLines) { Write-Output "::notice::$layout" }
+          $layoutBad = @($layoutLines | Where-Object { $_ -notmatch 'layout: ok' })
+          if ($layoutBad.Count -gt 0) { throw "scanner layout regression: $($layoutBad -join ' | ')" }
+          # Missing shot is a warning only: layout proof must not depend on the rasteriser.
+          $shot = ($all -split "\r?\n" | Where-Object { $_ -match 'shot: ' } | Select-Object -Last 1)
+          if ($shot -match 'shot: ok') { Write-Output "::notice::$shot" }
+          else { Write-Output "::warning::no scanner screenshot ($shot)" }
+          "startup smoke test passed (layout verified)"
+      - name: Upload first-page screenshot
+        uses: actions/upload-artifact@v7
+        with:
+          name: scanner-page-screenshot
+          path: artifacts/screenshots/
+          if-no-files-found: warn
+      - name: Upload lightweight package
+        uses: actions/upload-artifact@v7
+        with:
+          name: NETworkManager-dotnet-framework-dependent-win-x64
+          path: artifacts/NETworkManager-dotnet-framework-dependent-win-x64/
+          if-no-files-found: error
+      - name: Upload standalone package
+        uses: actions/upload-artifact@v7
+        with:
+          name: NETworkManager-dotnet-self-contained-win-x64
+          path: artifacts/NETworkManager-dotnet-self-contained-win-x64/
+          if-no-files-found: error

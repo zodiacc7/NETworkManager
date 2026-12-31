@@ -1,0 +1,23 @@
+<Application x:Class="NETworkManager.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:conv="clr-namespace:NETworkManager.Converters"
+             ShutdownMode="OnMainWindowClose">
+  <Application.Resources>
+    <ResourceDictionary>
+      <!-- Index 0 is the palette and gets swapped by ThemeManager when the user changes the
+           theme; index 1 receives the accent override; Controls.xaml stays last so its styles
+           are never re-parsed. Styles use DynamicResource for colours, which is what makes the
+           change visible in already-rendered windows. -->
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="Themes/Palette.Dark.xaml" />
+        <ResourceDictionary Source="Themes/Controls.xaml" />
+      </ResourceDictionary.MergedDictionaries>
+
+      <!-- Value converters must live outside the merged theme dictionary so the theme
+           stays a pure, reusable visual resource. -->
+      <conv:StatusTextConverter x:Key="StatusText" />
+      <conv:ServiceTextConverter x:Key="ServiceText" />
+    </ResourceDictionary>
+  </Application.Resources>
+</Application>

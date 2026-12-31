@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <AssemblyName>NETworkManager</AssemblyName>
+    <RootNamespace>NETworkManager</RootNamespace>
+    <!-- Program.Main wraps the whole startup (including App.xaml parsing) so a failure is
+         reported in a dialog and in startup.log instead of the process quietly exiting. -->
+    <StartupObject>NETworkManager.Program</StartupObject>
+    <Version>1.0.0-alpha.1</Version>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- The lightweight package runs on whatever Desktop Runtime is installed, including a newer
+         major version; without this it refuses to start on a machine that only has, say, .NET 11. -->
+    <RollForward>LatestMajor</RollForward>
+    <!-- Explorer/taskbar icon for the produced executable. -->
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+    <AssemblyTitle>NETworkManager</AssemblyTitle>
+    <Product>NETworkManager</Product>
+    <Description>Authorized proxy scanning, endpoint monitoring and network diagnostics for Windows.</Description>
+    <NeutralLanguage>en-US</NeutralLanguage>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Embedded so MainWindow can show the same icon in its title bar. -->
+    <Resource Include="Assets\app.ico" />
+  </ItemGroup>
+</Project>

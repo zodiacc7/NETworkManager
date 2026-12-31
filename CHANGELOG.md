@@ -23,6 +23,31 @@ The WPF appearance was rebuilt around the design the user selected from four moc
 - Keyboard: `Ctrl+F` focuses the header filter, `Esc` clears it first (only then stops the run),
   and `Ctrl+1`…`Ctrl+5` jump between the five sections.
 
+### Changed (.NET/WPF edition) — scanner page rebuilt into three bands
+The user judged the first page still unfinished (especially the scan-plan block), picked the
+"bands across the width" layout from three proposals, and required that the advanced options stay
+permanently visible and that no result column be dropped to buy height.
+- Band 1 is one hairline **metric strip**: the six live counters (targets, checked, open, verified,
+  stability, elapsed) in a single 70 px row with a 24 px status disc each, replacing six boxes in two
+  rows.
+- Band 2 splits the width between a **Scan plan** card (target grammar with a wide input, port
+  expression and live port count, saved scan methods, run mode and its hint) and a **Scan options**
+  card (stage-two protocols, six timeout/round/concurrency/interval controls, three behaviour
+  toggles, the safety note and Start/Stop). Nothing is collapsed and nothing moved to Settings.
+- Band 3 gives the result tables the **full window width**. Four header rows became two — one
+  toolbar (title, live hint, endpoints / verified-proxy tabs) and one control row (progress, exports,
+  clipboard, output folder, queue, log) — which returned 45 px to the table. The per-target queue and
+  the event log are folded behind toolbar toggles so they cost height only when opened.
+- **Layout is now asserted in CI.** `LogScannerLayout()` measures the strip, both band cards, the
+  results card, the table area and the actual table, logs one `layout:` line, and the workflow throws
+  unless it reads `layout: ok`; the geometry is also published as a `::notice::` annotation. The gate
+  caught its first bad signal immediately (`table<80` fired on the results grid that is legitimately
+  collapsed while empty), which was replaced with area/visibility-aware checks.
+- **CI publishes a real render of the app.** `NETWORKMANAGER_SMOKE_SEED` / `NETWORKMANAGER_SMOKE_SHOT`
+  seed the grids from RFC 5737 documentation addresses, force a layout pass and rasterise the window
+  with `RenderTargetBitmap` (no screen capture, works headless) into the `scanner-page-screenshot`
+  artifact, so a visual change can be reviewed without a Windows machine.
+
 ### Added (.NET/WPF edition)
 - **Python feature parity for the scanner.** The proxy scanner now runs the same two-stage
   pipeline as `python-version/desktop_scanner.py`: an asynchronous TCP port stage streams its open

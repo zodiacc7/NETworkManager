@@ -8,6 +8,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
 using System.Windows.Threading;
 using NETworkManager.Converters;
@@ -143,7 +144,9 @@ public partial class MainWindow : Window
             smoke.Tick += (_, _) =>
             {
                 smoke.Stop();
+                SeedSmokeRows();
                 LogScannerLayout();
+                CaptureSmokeShot();
                 CrashLog.Write($"smoke: constructed and closing after {smokeMs} ms");
                 Close();
             };
@@ -179,6 +182,88 @@ public partial class MainWindow : Window
             + $" window={Px(this)} strip={Px(MetricStripHost)} band={Px(ScannerBand)}"
             + $" plan={Px(PlanHost)} options={Px(OptionsHost)} results={Px(ResultsHost)}"
             + $" area={Px(ResultsArea)} table={Px(ResultsGrid)} targets={Px(TargetsBox)}");
+    }
+
+    /// <summary>
+    /// Fills the two result grids with rows from the RFC 5737 documentation ranges when
+    /// NETWORKMANAGER_SMOKE_SEED is set. CI is the only place that asks for this, and it buys two
+    /// things the empty window cannot prove: that the table really has height once rows arrive, and
+    /// that the screenshot shows the design instead of a placeholder.
+    /// </summary>
+    private void SeedSmokeRows()
+    {
+        if (!int.TryParse(Environment.GetEnvironmentVariable("NETWORKMANAGER_SMOKE_SEED"), out var rows) || rows <= 0)
+            return;
+
+        var at = DateTime.Now;
+        foreach (var row in new[]
+        {
+            new ScanResult("198.51.100.24", 8080, "Open", 11.4, "http-proxy", at, "edge", "", "HTTP/1.1 200 OK"),
+            new ScanResult("proxy.example.org", 3128, "Open", 24.9, "squid", at.AddSeconds(-3), "web", "203.0.113.7", "Squid/5.7"),
+            new ScanResult("203.0.113.51", 1080, "Open", 7.8, "socks5", at.AddSeconds(-6), "socks", "", ""),
+            new ScanResult("198.51.100.9", 80, "Closed", 2.1, "", at.AddSeconds(-9), "", "", ""),
+            new ScanResult("documentation.example.net", 1080, "Timeout", 5000.0, "", at.AddSeconds(-12), "spare", "", ""),
+            new ScanResult("203.0.113.200", 22, "Open", 4.6, "ssh", at.AddSeconds(-15), "lab", "", "SSH-2.0-OpenSSH_9.6"),
+            new ScanResult("198.51.100.77", 8888, "Error", 0.0, "", at.AddSeconds(-18), "", "", ""),
+        })
+        {
+            if (Results.Count >= rows) break;
+            Results.Add(row);
+        }
+
+        foreach (var proxy in new[]
+        {
+            new VerifiedProxy("198.51.100.24", 8080, "http", "203.0.113.7", 12.8, "ipify", 100, 0, "4/4", at),
+            new VerifiedProxy("203.0.113.51", 1080, "socks5", "198.51.100.24", 8.1, "generate_204", 92, 1, "3/4", at),
+        })
+        {
+            if (Proxies.Count >= rows) break;
+            Proxies.Add(proxy);
+        }
+
+        Rules.Add(new RuleRow("198.51.100.0/24", "80,443,8080", "web", 72));
+        CrashLog.Write($"smoke: seeded {Results.Count} results, {Proxies.Count} proxies");
+    }
+
+    /// <summary>
+    /// Rasterises the constructed window to a PNG with RenderTargetBitmap. No screen capture and no
+    /// desktop session is involved, so this works on a headless CI runner and produces exactly the
+    /// pixels WPF lays out — the only honest way to review the design from a build machine.
+    /// </summary>
+    private void CaptureSmokeShot()
+    {
+        var path = Environment.GetEnvironmentVariable("NETWORKMANAGER_SMOKE_SHOT");
+        if (string.IsNullOrWhiteSpace(path)) return;
+
+        try
+        {
+            const double scale = 1.5; // 96 dpi renders soft on a retina screen; 1.5x stays a small PNG
+            var width = (int)Math.Ceiling(ActualWidth * scale);
+            var height = (int)Math.Ceiling(ActualHeight * scale);
+            if (width < 400 || height < 400)
+            {
+                CrashLog.Write($"shot: skipped at {width}x{height}");
+                return;
+            }
+
+            var bitmap = new RenderTargetBitmap(width, height, 96 * scale, 96 * scale, PixelFormats.Pbgra32);
+            bitmap.Render(this);
+
+            var full = Path.GetFullPath(path);
+            var directory = Path.GetDirectoryName(full);
+            if (!string.IsNullOrEmpty(directory)) Directory.CreateDirectory(directory);
+
+            var encoder = new PngBitmapEncoder();
+            encoder.Frames.Add(BitmapFrame.Create(bitmap));
+            using (var stream = File.Create(full)) encoder.Save(stream);
+
+            CrashLog.Write($"shot: ok {width}x{height} -> {Path.GetFileName(full)}");
+        }
+        catch (Exception ex)
+        {
+            // A screenshot must never be the reason a build fails; the layout gate still reports.
+            CrashLog.Write($"shot: failed {ex.GetType().Name}: {ex.Message}");
+        }
     }
 
     // ==================================================================== navigation

@@ -94,6 +94,10 @@ jobs:
           if (Test-Path $log) { Remove-Item $log -Force }
           $exe = "artifacts/NETworkManager-dotnet-self-contained-win-x64/NETworkManager.exe"
           $env:NETWORKMANAGER_SMOKE_EXIT_MS = "6000"
+          # Seed the grids and rasterise the window, so the build also publishes what the first page
+          # actually looks like. RenderTargetBitmap needs no desktop session - the runner can be headless.
+          $env:NETWORKMANAGER_SMOKE_SEED = "6"
+          $env:NETWORKMANAGER_SMOKE_SHOT = Join-Path $env:GITHUB_WORKSPACE "artifacts/screenshots/scanner.png"
           $p = Start-Process -FilePath (Resolve-Path $exe) -PassThru
           if (-not $p.WaitForExit(150000)) { $p.Kill(); throw "the app did not close itself within 150 s" }
           if (-not (Test-Path $log)) { throw "the app never wrote $log - it did not get as far as managed code" }
@@ -108,7 +112,17 @@ jobs:
           if (-not $layout) { throw "the smoke run never reported scanner layout geometry" }
           Write-Output "::notice::$layout"
           if ($layout -notmatch 'layout: ok') { throw "scanner layout regression: $layout" }
+          # Missing shot is a warning only: layout proof must not depend on the rasteriser.
+          $shot = ($all -split "\r?\n" | Where-Object { $_ -match 'shot: ' } | Select-Object -Last 1)
+          if ($shot -match 'shot: ok') { Write-Output "::notice::$shot" }
+          else { Write-Output "::warning::no scanner screenshot ($shot)" }
           "startup smoke test passed (layout verified)"
+      - name: Upload first-page screenshot
+        uses: actions/upload-artifact@v7
+        with:
+          name: scanner-page-screenshot
+          path: artifacts/screenshots/
+          if-no-files-found: warn
       - name: Upload lightweight package
         uses: actions/upload-artifact@v7
         with:

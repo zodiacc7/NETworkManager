@@ -237,6 +237,9 @@ public partial class MainWindow : Window
         _elapsed = TimeSpan.FromSeconds(14);
         RefreshMetrics();
         RefreshResultsState();
+        // Visibility changes only reach ActualHeight after a measure/arrange pass, and the smoke
+        // tick runs inside one dispatcher turn: lay the tree out now or the gate measures stale zeros.
+        UpdateLayout();
         CrashLog.Write($"smoke: seeded {Results.Count} results, {Proxies.Count} proxies");
     }
 

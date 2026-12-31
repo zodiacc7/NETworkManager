@@ -2235,8 +2235,40 @@ public partial class MainWindow : Window
     {
         base.OnPreviewKeyDown(e);
 
+        // Console-style navigation: Ctrl+F focuses the header filter, Ctrl+1…5 jump between the
+        // five sections, and Esc empties the filter before it falls through to "stop the run".
+        if (Keyboard.Modifiers == ModifierKeys.Control && _uiReady)
+        {
+            if (e.Key == Key.F)
+            {
+                SearchBox.Focus();
+                SearchBox.CaretIndex = SearchBox.Text.Length;
+                e.Handled = true;
+                return;
+            }
+            var slot = e.Key switch
+            {
+                >= Key.D1 and <= Key.D5 => e.Key - Key.D1,
+                >= Key.NumPad1 and <= Key.NumPad5 => e.Key - Key.NumPad1,
+                _ => -1,
+            };
+            if (slot >= 0 && slot < _nav.Length)
+            {
+                Navigate(_nav[slot].Key);
+                e.Handled = true;
+                return;
+            }
+        }
+
         if (e.Key == Key.Escape)
         {
+            if (_uiReady && SearchBox.IsKeyboardFocusWithin)
+            {
+                if (_filter.Length > 0) SearchBox.Clear();
+                else Keyboard.ClearFocus();
+                e.Handled = true;
+                return;
+            }
             if (_scanCts is not null) { Stop_Click(this, new RoutedEventArgs()); e.Handled = true; }
             else if (_monitorTimer.IsEnabled) { MonitorStop_Click(this, new RoutedEventArgs()); e.Handled = true; }
             else if (_toolCts is not null) { ToolStop_Click(this, new RoutedEventArgs()); e.Handled = true; }

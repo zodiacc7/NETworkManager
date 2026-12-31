@@ -105,7 +105,8 @@ reference for the shipped appearance.
 | **Settings** | Language, theme, accent colour, scanner defaults (hosts, ports, timeout, concurrency), archive options and monitor interval; written to `%APPDATA%\NETworkManager\settings.json`. |
 
 Keyboard: `Ctrl+Enter` starts the action of the visible section (scan / watch / run tool),
-`Esc` stops it — and closes an inline notice if nothing is running.
+`Ctrl+1`…`Ctrl+5` switch between the five sections, `Ctrl+F` focuses the header filter and `Esc`
+empties it; with no text selected `Esc` stops the running task, then closes an inline notice.
 
 ## Scanner parity with the Python edition
 

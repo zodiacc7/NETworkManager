@@ -20,6 +20,8 @@ The WPF appearance was rebuilt around the design the user selected from four moc
   (host, port, state, service, protocol, label, exit) — display only, never affects a scan — and a
   **bottom instrument line** showing throughput, round, filtered row count, memory and build.
 - Empty-state tiles and status badges squared to match.
+- Keyboard: `Ctrl+F` focuses the header filter, `Esc` clears it first (only then stops the run),
+  and `Ctrl+1`…`Ctrl+5` jump between the five sections.
 
 ### Added (.NET/WPF edition)
 - **Python feature parity for the scanner.** The proxy scanner now runs the same two-stage

@@ -14,7 +14,7 @@
         TextOptions.TextFormattingMode="Display"
         TextOptions.TextRenderingMode="ClearType">
 
-  <Grid Margin="20">
+  <Grid Margin="16">
     <Grid.ColumnDefinitions>
       <ColumnDefinition Width="220" />
       <ColumnDefinition Width="20" />
@@ -203,7 +203,7 @@
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="*" />
               </Grid.ColumnDefinitions>
-              <Border Grid.Column="0" Padding="14,10" BorderThickness="0"
+              <Border Grid.Column="0" Padding="14,8" BorderThickness="0"
                       BorderBrush="{DynamicResource GridLineBrush}">
                 <Grid>
                   <Grid.ColumnDefinitions>
@@ -214,13 +214,13 @@
                   </Border>
                   <StackPanel Grid.Column="2">
                     <TextBlock x:Name="MetricTargetsLabel" Text="TARGETS" Style="{StaticResource FieldLabel}" Margin="0" />
-                    <TextBlock x:Name="MetricTargets" Style="{StaticResource MetricValue}" FontSize="21" Margin="0,2,0,0" />
+                    <TextBlock x:Name="MetricTargets" Style="{StaticResource MetricValue}" FontSize="20" Margin="0,2,0,0" />
                     <TextBlock x:Name="MetricTargetsCaption" Text="Hosts in this plan" Style="{StaticResource Caption}" FontSize="10"
                                Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
                   </StackPanel>
                 </Grid>
               </Border>
-              <Border Grid.Column="1" Padding="14,10" BorderThickness="1,0,0,0"
+              <Border Grid.Column="1" Padding="14,8" BorderThickness="1,0,0,0"
                       BorderBrush="{DynamicResource GridLineBrush}">
                 <Grid>
                   <Grid.ColumnDefinitions>
@@ -231,13 +231,13 @@
                   </Border>
                   <StackPanel Grid.Column="2">
                     <TextBlock x:Name="MetricCheckedLabel" Text="CHECKED" Style="{StaticResource FieldLabel}" Margin="0" />
-                    <TextBlock x:Name="MetricChecked" Style="{StaticResource MetricValue}" FontSize="21" Margin="0,2,0,0" />
+                    <TextBlock x:Name="MetricChecked" Style="{StaticResource MetricValue}" FontSize="20" Margin="0,2,0,0" />
                     <TextBlock x:Name="MetricCheckedCaption" Text="Completed checks" Style="{StaticResource Caption}" FontSize="10"
                                Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
                   </StackPanel>
                 </Grid>
               </Border>
-              <Border Grid.Column="2" Padding="14,10" BorderThickness="1,0,0,0"
+              <Border Grid.Column="2" Padding="14,8" BorderThickness="1,0,0,0"
                       BorderBrush="{DynamicResource GridLineBrush}">
                 <Grid>
                   <Grid.ColumnDefinitions>
@@ -248,14 +248,14 @@
                   </Border>
                   <StackPanel Grid.Column="2">
                     <TextBlock x:Name="MetricOpenLabel" Text="OPEN PORTS" Style="{StaticResource FieldLabel}" Margin="0" />
-                    <TextBlock x:Name="MetricOpen" Style="{StaticResource MetricValue}" FontSize="21" Margin="0,2,0,0"
+                    <TextBlock x:Name="MetricOpen" Style="{StaticResource MetricValue}" FontSize="20" Margin="0,2,0,0"
                            Foreground="{DynamicResource MintBrush}" />
                     <TextBlock x:Name="MetricOpenCaption" Text="Reachable endpoints" Style="{StaticResource Caption}" FontSize="10"
                                Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
                   </StackPanel>
                 </Grid>
               </Border>
-              <Border Grid.Column="3" Padding="14,10" BorderThickness="1,0,0,0"
+              <Border Grid.Column="3" Padding="14,8" BorderThickness="1,0,0,0"
                       BorderBrush="{DynamicResource GridLineBrush}">
                 <Grid>
                   <Grid.ColumnDefinitions>
@@ -266,14 +266,14 @@
                   </Border>
                   <StackPanel Grid.Column="2">
                     <TextBlock x:Name="MetricVerifiedLabel" Text="VERIFIED PROXIES" Style="{StaticResource FieldLabel}" Margin="0" />
-                    <TextBlock x:Name="MetricVerified" Style="{StaticResource MetricValue}" FontSize="21" Margin="0,2,0,0"
+                    <TextBlock x:Name="MetricVerified" Style="{StaticResource MetricValue}" FontSize="20" Margin="0,2,0,0"
                            Foreground="{DynamicResource WarnBrush}" />
                     <TextBlock x:Name="MetricVerifiedCaption" Text="Passed stage two" Style="{StaticResource Caption}" FontSize="10"
                                Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
                   </StackPanel>
                 </Grid>
               </Border>
-              <Border Grid.Column="4" Padding="14,10" BorderThickness="1,0,0,0"
+              <Border Grid.Column="4" Padding="14,8" BorderThickness="1,0,0,0"
                       BorderBrush="{DynamicResource GridLineBrush}">
                 <Grid>
                   <Grid.ColumnDefinitions>
@@ -284,14 +284,14 @@
                   </Border>
                   <StackPanel Grid.Column="2">
                     <TextBlock x:Name="MetricStabilityLabel" Text="STABILITY" Style="{StaticResource FieldLabel}" Margin="0" />
-                    <TextBlock x:Name="MetricStability" Style="{StaticResource MetricValue}" FontSize="21" Margin="0,2,0,0"
+                    <TextBlock x:Name="MetricStability" Style="{StaticResource MetricValue}" FontSize="20" Margin="0,2,0,0"
                            Foreground="{DynamicResource AccentBrush}" />
                     <TextBlock x:Name="MetricStabilityCaption" Text="Uptime across rounds" Style="{StaticResource Caption}" FontSize="10"
                                Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
                   </StackPanel>
                 </Grid>
               </Border>
-              <Border Grid.Column="5" Padding="14,10" BorderThickness="1,0,0,0"
+              <Border Grid.Column="5" Padding="14,8" BorderThickness="1,0,0,0"
                       BorderBrush="{DynamicResource GridLineBrush}">
                 <Grid>
                   <Grid.ColumnDefinitions>
@@ -302,7 +302,7 @@
                   </Border>
                   <StackPanel Grid.Column="2">
                     <TextBlock x:Name="MetricElapsedLabel" Text="ELAPSED" Style="{StaticResource FieldLabel}" Margin="0" />
-                    <TextBlock x:Name="MetricElapsed" Style="{StaticResource MetricValue}" FontSize="21" Margin="0,2,0,0" />
+                    <TextBlock x:Name="MetricElapsed" Style="{StaticResource MetricValue}" FontSize="20" Margin="0,2,0,0" />
                     <TextBlock x:Name="MetricElapsedCaption" Text="Current scan duration" Style="{StaticResource Caption}" FontSize="10"
                                Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
                   </StackPanel>
@@ -341,7 +341,7 @@
                                Margin="2,8,0,0" TextWrapping="Wrap"
                                Text="Hosts listed here are scanned with the port set above." />
                     <TextBox x:Name="TargetsBox" Style="{StaticResource MultilineBox}" Text="127.0.0.1"
-                             MinHeight="132" FlowDirection="LeftToRight" TextChanged="TargetsBox_Changed" />
+                             MinHeight="120" FlowDirection="LeftToRight" TextChanged="TargetsBox_Changed" />
                   </DockPanel>
 
                   <StackPanel Grid.Column="2">
@@ -352,7 +352,7 @@
                                Text="0 ports selected" />
 
                     <TextBlock x:Name="MethodLabel" Text="METHOD / PROFILE" Style="{StaticResource FieldLabel}"
-                               Margin="2,12,2,6" />
+                               Margin="2,10,2,5" />
                     <DockPanel>
                       <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="6,0,0,0">
                         <Button x:Name="MethodAddButton" Content="+" Click="MethodAdd_Click"
@@ -367,7 +367,7 @@
                       <ComboBox x:Name="MethodBox" SelectionChanged="Method_SelectionChanged" />
                     </DockPanel>
 
-                    <TextBlock x:Name="ModeLabel" Text="MODE" Style="{StaticResource FieldLabel}" Margin="2,12,2,6" />
+                    <TextBlock x:Name="ModeLabel" Text="MODE" Style="{StaticResource FieldLabel}" Margin="2,10,2,5" />
                     <ComboBox x:Name="ModeBox" SelectionChanged="Mode_Changed" />
                     <TextBlock x:Name="ModeHint" Style="{StaticResource Caption}" Margin="2,6,0,0"
                                TextWrapping="Wrap" />
@@ -381,11 +381,11 @@
               <DockPanel>
                 <StackPanel DockPanel.Dock="Top">
                   <TextBlock x:Name="OptionsTitle" Text="Scan options" Style="{StaticResource CardTitle}" />
-                  <TextBlock x:Name="OptionsHint" Style="{StaticResource Caption}" Margin="0,3,0,0"
+                  <TextBlock x:Name="OptionsHint" Style="{StaticResource Caption}" FontSize="11" Margin="0,2,0,0"
                              TextWrapping="Wrap"
                              Text="Stage one opens the port, stage two checks it as a real proxy." />
                   <TextBlock x:Name="ProtocolLabel" Text="STAGE TWO PROTOCOLS" Style="{StaticResource FieldLabel}"
-                             Margin="2,12,2,6" />
+                             Margin="2,10,2,5" />
                   <StackPanel Orientation="Horizontal">
                     <CheckBox x:Name="HttpCheck" Content="HTTP" Style="{StaticResource OptionCheck}" IsChecked="True" />
                     <CheckBox x:Name="Socks5Check" Content="SOCKS5" Style="{StaticResource OptionCheck}" IsChecked="True" />
@@ -393,7 +393,7 @@
                   </StackPanel>
                 </StackPanel>
 
-                <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+                <StackPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
                   <TextBlock x:Name="SafetyNote" Style="{StaticResource Caption}" FontSize="11" TextWrapping="Wrap"
                              Margin="2,0,2,10"
                              Text="Only scan systems you own or are explicitly authorized to assess." />
@@ -408,7 +408,7 @@
                   </Grid>
                 </StackPanel>
 
-                <StackPanel Margin="0,12,0,0" VerticalAlignment="Top">
+                <StackPanel Margin="0,10,0,0" VerticalAlignment="Top">
                   <Grid>
                     <Grid.ColumnDefinitions>
                       <ColumnDefinition Width="*" /><ColumnDefinition Width="12" />
@@ -419,32 +419,32 @@
                       <RowDefinition Height="Auto" /><RowDefinition Height="12" /><RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
                     <StackPanel Grid.Row="0" Grid.Column="0">
-                      <TextBlock x:Name="PortTimeoutLabel" Text="PORT TIMEOUT" Style="{StaticResource FieldLabel}" />
-                      <ComboBox x:Name="PortTimeoutBox" />
+                      <TextBlock x:Name="PortTimeoutLabel" Margin="2,0,2,4" Text="PORT TIMEOUT" Style="{StaticResource FieldLabel}" />
+                      <ComboBox x:Name="PortTimeoutBox" MinHeight="34" />
                     </StackPanel>
                     <StackPanel Grid.Row="0" Grid.Column="2">
-                      <TextBlock x:Name="ProxyTimeoutLabel" Text="PROXY TIMEOUT" Style="{StaticResource FieldLabel}" />
-                      <ComboBox x:Name="ProxyTimeoutBox" />
+                      <TextBlock x:Name="ProxyTimeoutLabel" Margin="2,0,2,4" Text="PROXY TIMEOUT" Style="{StaticResource FieldLabel}" />
+                      <ComboBox x:Name="ProxyTimeoutBox" MinHeight="34" />
                     </StackPanel>
                     <StackPanel Grid.Row="0" Grid.Column="4">
-                      <TextBlock x:Name="RoundsLabel" Text="MAX ROUNDS" Style="{StaticResource FieldLabel}" />
-                      <ComboBox x:Name="RoundsBox" />
+                      <TextBlock x:Name="RoundsLabel" Margin="2,0,2,4" Text="MAX ROUNDS" Style="{StaticResource FieldLabel}" />
+                      <ComboBox x:Name="RoundsBox" MinHeight="34" />
                     </StackPanel>
                     <StackPanel Grid.Row="2" Grid.Column="0">
-                      <TextBlock x:Name="PortConcurrencyLabel" Text="PORT CONCURRENCY" Style="{StaticResource FieldLabel}" />
-                      <ComboBox x:Name="PortConcurrencyBox" />
+                      <TextBlock x:Name="PortConcurrencyLabel" Margin="2,0,2,4" Text="PORT CONCURRENCY" Style="{StaticResource FieldLabel}" />
+                      <ComboBox x:Name="PortConcurrencyBox" MinHeight="34" />
                     </StackPanel>
                     <StackPanel Grid.Row="2" Grid.Column="2">
-                      <TextBlock x:Name="ProxyConcurrencyLabel" Text="PROXY CONCURRENCY" Style="{StaticResource FieldLabel}" />
-                      <ComboBox x:Name="ProxyConcurrencyBox" />
+                      <TextBlock x:Name="ProxyConcurrencyLabel" Margin="2,0,2,4" Text="PROXY CONCURRENCY" Style="{StaticResource FieldLabel}" />
+                      <ComboBox x:Name="ProxyConcurrencyBox" MinHeight="34" />
                     </StackPanel>
                     <StackPanel Grid.Row="2" Grid.Column="4">
-                      <TextBlock x:Name="IntervalLabel" Text="ROUND INTERVAL" Style="{StaticResource FieldLabel}" />
-                      <ComboBox x:Name="IntervalBox" />
+                      <TextBlock x:Name="IntervalLabel" Margin="2,0,2,4" Text="ROUND INTERVAL" Style="{StaticResource FieldLabel}" />
+                      <ComboBox x:Name="IntervalBox" MinHeight="34" />
                     </StackPanel>
                   </Grid>
 
-                  <WrapPanel Margin="0,12,0,0">
+                  <WrapPanel Margin="0,10,0,0">
                     <CheckBox x:Name="SkipSshCheck" Content="Skip SSH banner ports" Style="{StaticResource OptionCheck}" IsChecked="True" />
                     <CheckBox x:Name="BannerCheck" Content="Read service banners" Style="{StaticResource OptionCheck}" IsChecked="True" />
                     <CheckBox x:Name="WriteFilesCheck" Content="Write result files" Style="{StaticResource OptionCheck}" IsChecked="True" />
@@ -455,9 +455,9 @@
           </Grid>
 
           <!-- ============ band 3 · results across the full width ============ -->
-          <Border Grid.Row="2" x:Name="ResultsHost" Style="{StaticResource Card}" Padding="0" Margin="0,0,0,2">
+          <Border Grid.Row="2" x:Name="ResultsHost" Style="{StaticResource Card}" Padding="0">
             <DockPanel>
-              <Grid DockPanel.Dock="Top" Margin="18,16,18,10">
+              <Grid DockPanel.Dock="Top" Margin="16,12,16,6">
                 <Grid.ColumnDefinitions>
                   <ColumnDefinition Width="*" />
                   <ColumnDefinition Width="Auto" />
@@ -478,7 +478,7 @@
               </Grid>
 
               <!-- run controls + exports -->
-              <Grid DockPanel.Dock="Top" Margin="18,0,18,12">
+              <Grid DockPanel.Dock="Top" Margin="16,0,16,10">
                 <Grid.ColumnDefinitions>
                   <ColumnDefinition Width="Auto" />
                   <ColumnDefinition Width="*" />
@@ -508,7 +508,7 @@
                 </WrapPanel>
               </Grid>
 
-              <StackPanel DockPanel.Dock="Top" Margin="18,0,18,10">
+              <StackPanel DockPanel.Dock="Top" Margin="16,0,16,8">
                 <ProgressBar x:Name="ScanProgress" Maximum="1" Value="0" />
                 <DockPanel Margin="0,7,0,0">
                   <TextBlock x:Name="ResultsCount" DockPanel.Dock="Right" Text="0 results"
@@ -520,7 +520,7 @@
               <!-- Per-target queue: a power feature, so it lives behind a toggle in the results toolbar
                    instead of eating a third of the first screen. -->
               <Border DockPanel.Dock="Top" x:Name="QueuePanel" Visibility="Collapsed"
-                      Margin="18,0,18,12" Padding="14,12" CornerRadius="4"
+                      Margin="16,0,16,10" Padding="14,12" CornerRadius="4"
                       Background="{DynamicResource Panel2Brush}" BorderBrush="{DynamicResource StrokeBrush}"
                       BorderThickness="1">
                 <DockPanel>
@@ -581,12 +581,12 @@
               </Border>
 
 
-              <Border DockPanel.Dock="Bottom" x:Name="LogPanel" Height="150" Margin="18,0,18,14"
+              <Border DockPanel.Dock="Bottom" x:Name="LogPanel" Height="140" Margin="16,0,16,12"
                       Visibility="Collapsed">
                 <TextBox x:Name="LogBox" Style="{StaticResource ConsoleBox}" FlowDirection="LeftToRight" />
               </Border>
 
-              <Grid>
+              <Grid x:Name="ResultsArea">
                 <DataGrid x:Name="ResultsGrid" ItemsSource="{Binding Results}" Margin="1,0,1,4">
                   <DataGrid.Columns>
                     <DataGridTextColumn x:Name="HostColumn" Header="HOST" Binding="{Binding Host}" Width="2*"

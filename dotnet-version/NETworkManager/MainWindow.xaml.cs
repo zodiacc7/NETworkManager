@@ -164,17 +164,21 @@ public partial class MainWindow : Window
             : e.ActualWidth.ToString("0", CultureInfo.InvariantCulture) + "x"
               + e.ActualHeight.ToString("0", CultureInfo.InvariantCulture);
 
+        // ResultsGrid stays hidden until the first row arrives, so the stable signals are the
+        // band, the plan form and the area left for the results card after the two bands.
         var bad = new List<string>();
-        if (ResultsGrid.ActualHeight < 80) bad.Add("table<80");
+        if (ResultsHost.ActualHeight < 150) bad.Add("results<150");
+        if (ResultsArea.ActualHeight < 40) bad.Add("area<40");
+        if (ResultsGrid.IsVisible && ResultsGrid.ActualHeight < 60) bad.Add("table<60");
         if (TargetsBox.ActualHeight < 100) bad.Add("targets<100");
         if (TargetsBox.ActualWidth < 180) bad.Add("targets-w<180");
-        if (ScannerBand.ActualHeight > 480) bad.Add("band>480");
+        if (ScannerBand.ActualHeight > 470) bad.Add("band>470");
         if (QueuePanel.Visibility != Visibility.Collapsed) bad.Add("queue-open");
 
         CrashLog.Write($"layout: {(bad.Count == 0 ? "ok" : "BAD " + string.Join(",", bad))}"
             + $" window={Px(this)} strip={Px(MetricStripHost)} band={Px(ScannerBand)}"
             + $" plan={Px(PlanHost)} options={Px(OptionsHost)} results={Px(ResultsHost)}"
-            + $" table={Px(ResultsGrid)} targets={Px(TargetsBox)}");
+            + $" area={Px(ResultsArea)} table={Px(ResultsGrid)} targets={Px(TargetsBox)}");
     }
 
     // ==================================================================== navigation
